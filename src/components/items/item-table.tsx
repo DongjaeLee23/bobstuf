@@ -52,6 +52,7 @@ const itemSchema = z.object({
 export function ItemTable() {
   const [items, setItems] = useState(mockItems);
   const [isDialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Item | null>(null);
 
   const form = useForm<z.infer<typeof itemSchema>>({
     resolver: zodResolver(itemSchema),
@@ -63,20 +64,52 @@ export function ItemTable() {
     }
   });
 
-  function onSubmit(values: z.infer<typeof itemSchema>) {
-    console.log(values);
-    const newItem: Item = {
-        id: `item-${Date.now()}`,
-        ...values
-    };
-    setItems(prev => [...prev, newItem]);
-    toast({
-      title: "Item Created",
-      description: `${values.name} has been added to the master list.`,
+  const handleAddNew = () => {
+    setEditingItem(null);
+    form.reset({
+      name: "",
+      categoryId: "",
+      isConsumable: false,
+      minQuantity: 0,
+      maxQuantity: 10,
     });
+    setDialogOpen(true);
+  };
+
+  const handleEdit = (item: Item) => {
+    setEditingItem(item);
+    form.reset(item);
+    setDialogOpen(true);
+  };
+
+  function onSubmit(values: z.infer<typeof itemSchema>) {
+    if (editingItem) {
+      // Update existing item
+      setItems(prev => prev.map(item => item.id === editingItem.id ? { ...item, ...values } : item));
+      toast({
+        title: "Item Updated",
+        description: `${values.name} has been updated.`,
+      });
+    } else {
+      // Create new item
+      const newItem: Item = {
+          id: `item-${Date.now()}`,
+          ...values
+      };
+      setItems(prev => [...prev, newItem]);
+      toast({
+        title: "Item Created",
+        description: `${values.name} has been added to the master list.`,
+      });
+    }
     form.reset();
+    setEditingItem(null);
     setDialogOpen(false);
   }
+
+  const dialogTitle = editingItem ? "Edit Item" : "Add a New Item";
+  const dialogDescription = editingItem ? `Editing details for ${editingItem.name}.` : "Define a new type of equipment for your inventory.";
+  const buttonText = editingItem ? "Save Changes" : "Create Item";
 
   return (
     <Card>
@@ -86,50 +119,10 @@ export function ItemTable() {
                 <CardTitle>Master Item List</CardTitle>
                 <CardDescription>All possible items the club can own. Edit items or add new ones.</CardDescription>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={setDialogOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="gap-1">
-                  <PlusCircle className="h-4 w-4" />
-                  Add New Item
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add a New Item</DialogTitle>
-                  <DialogDescription>Define a new type of equipment for your inventory.</DialogDescription>
-                </DialogHeader>
-                <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                        <FormField control={form.control} name="name" render={({ field }) => (
-                            <FormItem><FormLabel>Item Name</FormLabel><FormControl><Input placeholder="e.g. Genesis Original Bow" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField control={form.control} name="categoryId" render={({ field }) => (
-                            <FormItem><FormLabel>Category</FormLabel>
-                                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                    <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
-                                    <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                                </Select>
-                            <FormMessage /></FormItem>
-                        )}/>
-                        <div className="grid grid-cols-2 gap-4">
-                            <FormField control={form.control} name="minQuantity" render={({ field }) => (
-                                <FormItem><FormLabel>Min Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                            )}/>
-                            <FormField control={form.control} name="maxQuantity" render={({ field }) => (
-                                <FormItem><FormLabel>Max Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                            )}/>
-                        </div>
-                        <FormField control={form.control} name="isConsumable" render={({ field }) => (
-                            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                                <div className="space-y-0.5"><FormLabel>Consumable Item</FormLabel><p className="text-sm text-muted-foreground">Tracked less frequently, like target faces or nocking points.</p></div>
-                                <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                            </FormItem>
-                        )}/>
-                        <DialogFooter><Button type="submit">Create Item</Button></DialogFooter>
-                    </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
+            <Button size="sm" className="gap-1" onClick={handleAddNew}>
+              <PlusCircle className="h-4 w-4" />
+              Add New Item
+            </Button>
         </div>
       </CardHeader>
       <CardContent>
@@ -170,7 +163,7 @@ export function ItemTable() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleEdit(item)}>Edit</DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
                           Delete
                         </DropdownMenuItem>
@@ -182,6 +175,44 @@ export function ItemTable() {
             })}
           </TableBody>
         </Table>
+        <Dialog open={isDialogOpen} onOpenChange={(isOpen) => { setDialogOpen(isOpen); if (!isOpen) setEditingItem(null); }}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{dialogTitle}</DialogTitle>
+              <DialogDescription>{dialogDescription}</DialogDescription>
+            </DialogHeader>
+            <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField control={form.control} name="name" render={({ field }) => (
+                        <FormItem><FormLabel>Item Name</FormLabel><FormControl><Input placeholder="e.g. Genesis Original Bow" {...field} /></FormControl><FormMessage /></FormItem>
+                    )}/>
+                    <FormField control={form.control} name="categoryId" render={({ field }) => (
+                        <FormItem><FormLabel>Category</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
+                                <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                            </Select>
+                        <FormMessage /></FormItem>
+                    )}/>
+                    <div className="grid grid-cols-2 gap-4">
+                        <FormField control={form.control} name="minQuantity" render={({ field }) => (
+                            <FormItem><FormLabel>Min Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                        <FormField control={form.control} name="maxQuantity" render={({ field }) => (
+                            <FormItem><FormLabel>Max Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                        )}/>
+                    </div>
+                    <FormField control={form.control} name="isConsumable" render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                            <div className="space-y-0.5"><FormLabel>Consumable Item</FormLabel><p className="text-sm text-muted-foreground">Tracked less frequently, like target faces or nocking points.</p></div>
+                            <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                        </FormItem>
+                    )}/>
+                    <DialogFooter><Button type="submit">{buttonText}</Button></DialogFooter>
+                </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );
