@@ -10,9 +10,7 @@ import {
   ClipboardList
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: Home },
@@ -45,21 +43,6 @@ export function Sidebar() {
               </Link>
             ))}
           </nav>
-        </div>
-        <div className="mt-auto p-4">
-          <Card>
-            <CardHeader className="p-2 pt-0 md:p-4">
-              <CardTitle>Need Help?</CardTitle>
-              <CardDescription>
-                Contact support for questions about the inventory system.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-              <Button size="sm" className="w-full">
-                Contact
-              </Button>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>
