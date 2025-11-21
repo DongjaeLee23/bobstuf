@@ -1,0 +1,150 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import { Search } from 'lucide-react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import type { EnrichedInventoryEntry } from '@/lib/definitions';
+import { inventory, items, locations, categories } from '@/lib/mock-data';
+import { ActionDialogs } from './action-dialogs';
+
+function getEnrichedInventory(): EnrichedInventoryEntry[] {
+  return inventory.map((entry) => {
+    const item = items.find((i) => i.id === entry.itemId)!;
+    const location = locations.find((l) => l.id === entry.locationId)!;
+    const category = categories.find((c) => c.id === item.categoryId)!;
+    return { ...entry, item, location, category };
+  });
+}
+
+export function InventoryView() {
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
+  const enrichedInventory = useMemo(() => getEnrichedInventory(), []);
+
+  const filteredInventory = useMemo(() => {
+    return enrichedInventory.filter((entry) => {
+      const matchesSearch = entry.item.name.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory = categoryFilter === 'all' || entry.item.categoryId === categoryFilter;
+      return matchesSearch && matchesCategory;
+    });
+  }, [searchTerm, categoryFilter, enrichedInventory]);
+
+  const inventoryByLocation = useMemo(() => {
+    return locations.map(location => ({
+        ...location,
+        items: filteredInventory.filter(item => item.locationId === location.id),
+    })).filter(location => location.items.length > 0);
+  }, [filteredInventory]);
+
+  return (
+    <div className="space-y-4">
+       <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight">Inventory</h2>
+          <p className="text-muted-foreground">An overview of all equipment managed by the club.</p>
+        </div>
+        <ActionDialogs />
+      </div>
+
+      <Card>
+        <CardHeader>
+            <div className="flex flex-col md:flex-row gap-4 justify-between">
+                <div className="relative flex-1 md:grow-0">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        placeholder="Search by name..."
+                        className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger className="md:w-[200px]">
+                        <SelectValue placeholder="Filter by category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {categories.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+        </CardHeader>
+        <CardContent>
+          <Accordion type="multiple" defaultValue={locations.map(l => l.id)} className="w-full">
+            {inventoryByLocation.map((location) => (
+              <AccordionItem value={location.id} key={location.id}>
+                <AccordionTrigger className="text-lg font-medium">
+                  <div className="flex items-center gap-3">
+                    {location.name}
+                    <Badge variant="secondary">{location.items.length} items</Badge>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Item Name</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Quantity</TableHead>
+                        <TableHead className="text-right">Required</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {location.items.map((entry) => (
+                        <TableRow key={entry.item.id}>
+                          <TableCell className="font-medium">{entry.item.name}</TableCell>
+                          <TableCell>{entry.category.name}</TableCell>
+                          <TableCell className="text-right">{entry.quantity}</TableCell>
+                          <TableCell className="text-right text-muted-foreground">
+                            {entry.item.minQuantity} - {entry.item.maxQuantity}
+                          </TableCell>
+                          <TableCell>
+                            {entry.quantity < entry.item.minQuantity ? (
+                              <Badge variant="destructive">Low Stock</Badge>
+                            ) : entry.quantity > entry.item.maxQuantity ? (
+                              <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
+                            ) : (
+                              <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
