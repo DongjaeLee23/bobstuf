@@ -1,7 +1,7 @@
+
 'use client';
 
 import { useState } from 'react';
-import { actionLogs as mockActionLogs } from '@/lib/mock-data';
 import type { ActionLog } from '@/lib/definitions';
 import { format, parseISO } from 'date-fns';
 import { Undo2 } from 'lucide-react';
@@ -23,9 +23,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useStore } from '@/lib/store';
 
 export function LogTable() {
-  const [logs, setLogs] = useState<ActionLog[]>(mockActionLogs);
+  const { logs: allLogs } = useStore();
+  const [logs, setLogs] = useState<ActionLog[]>(allLogs);
 
   const handleUndo = (logId: string) => {
     // In a real app, this would trigger a server action to revert the change.
@@ -44,6 +46,7 @@ export function LogTable() {
       case 'DISCARD': return <Badge variant="destructive">Discard</Badge>;
       case 'CREATE_ITEM': return <Badge variant="secondary">Create Item</Badge>;
       case 'EDIT_ITEM': return <Badge variant="secondary">Edit Item</Badge>;
+      case 'SESSION': return <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-200 border-purple-200">Session</Badge>;
       default: return <Badge variant="outline">{action}</Badge>;
     }
   }
@@ -69,7 +72,7 @@ export function LogTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {logs.map((log) => (
+              {allLogs.map((log) => (
                 <TableRow key={log.id}>
                   <TableCell className="font-medium text-muted-foreground">
                     {format(parseISO(log.timestamp), "MMM d, yyyy 'at' h:mm a")}
@@ -80,13 +83,13 @@ export function LogTable() {
                   <TableCell className="text-right">
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" onClick={() => handleUndo(log.id)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleUndo(log.id)} disabled={log.action === 'SESSION'}>
                           <Undo2 className="h-4 w-4" />
                           <span className="sr-only">Undo</span>
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Undo this action</p>
+                        <p>{log.action !== 'SESSION' ? 'Undo this action' : 'Session summaries cannot be undone'}</p>
                       </TooltipContent>
                     </Tooltip>
                   </TableCell>

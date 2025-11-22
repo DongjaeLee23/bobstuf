@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,7 +6,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { PlusCircle, MoreHorizontal } from 'lucide-react';
-import { categories as mockCategories } from '@/lib/mock-data';
 import type { Category } from '@/lib/definitions';
 import {
   Table,
@@ -35,13 +35,14 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/hooks/use-toast';
+import { useStore } from '@/lib/store';
 
 const categorySchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
 });
 
 export function CategoryTable() {
-  const [categories, setCategories] = useState(mockCategories);
+  const { categories, setCategories } = useStore();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
@@ -65,18 +66,17 @@ export function CategoryTable() {
   };
 
   const handleDelete = (categoryId: string) => {
-    setCategories((prev) => prev.filter((cat) => cat.id !== categoryId));
+    setCategories(categories.filter((cat) => cat.id !== categoryId));
     toast({
       title: 'Category Deleted',
       description: 'The category has been removed.',
-      variant: 'destructive',
     });
   };
 
   function onSubmit(values: z.infer<typeof categorySchema>) {
     if (editingCategory) {
-      setCategories((prev) =>
-        prev.map((cat) => (cat.id === editingCategory.id ? { ...cat, ...values } : cat))
+      setCategories(
+        categories.map((cat) => (cat.id === editingCategory.id ? { ...cat, ...values } : cat))
       );
       toast({
         title: 'Category Updated',
@@ -87,7 +87,7 @@ export function CategoryTable() {
         id: `cat-${Date.now()}`,
         ...values,
       };
-      setCategories((prev) => [...prev, newCategory]);
+      setCategories([...categories, newCategory]);
       toast({
         title: 'Category Created',
         description: `${values.name} has been added.`,

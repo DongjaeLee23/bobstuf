@@ -1,3 +1,4 @@
+
 export type Category = {
   id: string;
   name: string;
@@ -33,7 +34,7 @@ export type ActionLog = {
   id: string;
   timestamp: string;
   user: string;
-  action: 'MOVE' | 'DISCARD' | 'ADD' | 'EDIT_ITEM' | 'CREATE_ITEM';
+  action: 'MOVE' | 'DISCARD' | 'ADD' | 'EDIT_ITEM' | 'CREATE_ITEM' | 'SESSION';
   details: string;
   previousState: string;
   currentState: string;

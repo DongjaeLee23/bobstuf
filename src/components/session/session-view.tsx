@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -21,16 +22,18 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
 import type { InventoryEntry } from '@/lib/definitions';
-import { inventory as mockInventory, items, locations } from '@/lib/mock-data';
+import { useStore } from '@/lib/store';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Search } from 'lucide-react';
+import { produce } from 'immer';
 
 type SessionViewProps = {
     onFinishSession: () => void;
 };
 
 export function SessionView({ onFinishSession }: SessionViewProps) {
-  const [inventory, setInventory] = useState<InventoryEntry[]>(mockInventory);
+  const { inventory: initialInventory, onInventoryChange, items, locations, addLog } = useStore();
+  const [sessionInventory, setSessionInventory] = useState<InventoryEntry[]>(() => JSON.parse(JSON.stringify(initialInventory)));
   const [searchTerm, setSearchTerm] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
 
@@ -38,32 +41,66 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
     const quantity = parseInt(newQuantity, 10);
     if (isNaN(quantity) || quantity < 0) return;
 
-    setInventory(prev => 
-        prev.map(entry => 
-            entry.itemId === itemId && entry.locationId === locationId 
-            ? { ...entry, quantity } 
-            : entry
-        )
+    setSessionInventory(
+      produce(draft => {
+        const entry = draft.find(e => e.itemId === itemId && e.locationId === locationId);
+        if (entry) {
+          entry.quantity = quantity;
+        } else {
+            draft.push({ itemId, locationId, quantity });
+        }
+      })
     );
   };
 
   const handleSaveSession = () => {
-    // Here you would typically send the updated inventory to your backend.
-    console.log("Saving session...", inventory);
+    let changes = 0;
+    const initialInventoryMap = new Map(initialInventory.map(e => [`${e.itemId}-${e.locationId}`, e.quantity]));
+    
+    sessionInventory.forEach(currentEntry => {
+        const key = `${currentEntry.itemId}-${currentEntry.locationId}`;
+        const initialQuantity = initialInventoryMap.get(key) || 0;
+        if (currentEntry.quantity !== initialQuantity) {
+            changes++;
+        }
+    });
+    
+    onInventoryChange(sessionInventory);
+
+    addLog({
+        action: 'SESSION',
+        details: `Inventory session completed with ${changes} modification(s).`,
+        previousState: 'N/A',
+        currentState: 'N/A'
+    });
+
     toast({
         title: "Session Saved!",
-        description: "Your inventory has been updated with the new quantities."
+        description: `Your inventory has been updated with ${changes} modification(s).`
     });
     onFinishSession();
   }
 
   const inventoryByLocation = useMemo(() => {
-    const enriched = inventory.map((entry) => {
-        const item = items.find((i) => i.id === entry.itemId)!;
-        const location = locations.find((l) => l.id === entry.locationId)!;
+    const enriched = items.flatMap(item => {
+      const locationEntries = locations.map(location => {
+        const sessionEntry = sessionInventory.find(e => e.itemId === item.id && e.locationId === location.id);
+        const initialEntry = initialInventory.find(e => e.itemId === item.id && e.locationId === location.id);
+
         const category = items.find(c => c.id === item.categoryId) ? items.find(c => c.id === item.categoryId) : { name: 'N/A' };
-        return { ...entry, item, location, category: category! };
-    });
+        
+        return {
+          itemId: item.id,
+          locationId: location.id,
+          quantity: sessionEntry?.quantity ?? initialEntry?.quantity ?? 0,
+          initialQuantity: initialEntry?.quantity ?? 0,
+          item,
+          location,
+          category: category!
+        };
+      });
+      return locationEntries;
+    }).filter(entry => entry.quantity > 0 || entry.initialQuantity > 0);
 
     const filteredByName = enriched.filter(entry => entry.item.name.toLowerCase().includes(searchTerm.toLowerCase()));
 
@@ -75,7 +112,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
         ...location,
         items: filteredByName.filter(item => item.locationId === location.id),
     })).filter(location => location.items.length > 0);
-  }, [inventory, searchTerm, locationFilter]);
+  }, [sessionInventory, searchTerm, locationFilter, items, locations, initialInventory]);
 
   const activeLocations = useMemo(() => {
     if (locationFilter === 'all') {
@@ -161,7 +198,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                         <TableRow key={entry.item.id}>
                           <TableCell className="font-medium">{entry.item.name}</TableCell>
                           <TableCell>{entry.category?.name}</TableCell>
-                          <TableCell className="text-right">{mockInventory.find(i => i.itemId === entry.itemId && i.locationId === entry.locationId)?.quantity}</TableCell>
+                          <TableCell className="text-right">{entry.initialQuantity}</TableCell>
                           <TableCell className="text-right">
                             <Input 
                                 type="number" 

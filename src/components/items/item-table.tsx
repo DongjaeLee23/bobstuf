@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { PlusCircle, MoreHorizontal } from 'lucide-react';
-import { items as mockItems, categories } from '@/lib/mock-data';
+import { useStore } from '@/lib/store';
 import {
   Table,
   TableBody,
@@ -31,7 +32,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -50,7 +50,7 @@ const itemSchema = z.object({
 });
 
 export function ItemTable() {
-  const [items, setItems] = useState(mockItems);
+  const { items, setItems, categories, addLog } = useStore();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
 
@@ -84,19 +84,29 @@ export function ItemTable() {
 
   function onSubmit(values: z.infer<typeof itemSchema>) {
     if (editingItem) {
-      // Update existing item
-      setItems(prev => prev.map(item => item.id === editingItem.id ? { ...item, ...values } : item));
+      setItems(items.map(item => item.id === editingItem.id ? { ...item, ...values } : item));
+      addLog({
+        action: 'EDIT_ITEM',
+        details: `Edited item: ${values.name}`,
+        previousState: JSON.stringify(editingItem),
+        currentState: JSON.stringify({ ...editingItem, ...values }),
+      });
       toast({
         title: "Item Updated",
         description: `${values.name} has been updated.`,
       });
     } else {
-      // Create new item
       const newItem: Item = {
           id: `item-${Date.now()}`,
           ...values
       };
-      setItems(prev => [...prev, newItem]);
+      setItems([...items, newItem]);
+       addLog({
+        action: 'CREATE_ITEM',
+        details: `Created new item: ${values.name}`,
+        previousState: 'N/A',
+        currentState: JSON.stringify(newItem),
+      });
       toast({
         title: "Item Created",
         description: `${values.name} has been added to the master list.`,
@@ -188,7 +198,7 @@ export function ItemTable() {
                     )}/>
                     <FormField control={form.control} name="categoryId" render={({ field }) => (
                         <FormItem><FormLabel>Category</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
                                 <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                             </Select>

@@ -1,7 +1,9 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
+import { useStore } from '@/lib/store';
 import {
   Accordion,
   AccordionContent,
@@ -26,12 +28,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { EnrichedInventoryEntry, InventoryEntry } from '@/lib/definitions';
-import { inventory as mockInventory, items, locations, categories } from '@/lib/mock-data';
 import { ActionDialogs } from './action-dialogs';
 
 export function InventoryView() {
-  const [inventory, setInventory] = useState<InventoryEntry[]>(mockInventory);
+  const { inventory, onInventoryChange, items, locations, categories } = useStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
@@ -42,7 +42,7 @@ export function InventoryView() {
       const category = categories.find((c) => c.id === item.categoryId)!;
       return { ...entry, item, location, category };
     });
-  }, [inventory]);
+  }, [inventory, items, locations, categories]);
 
   const filteredInventory = useMemo(() => {
     return enrichedInventory.filter((entry) => {
@@ -57,7 +57,7 @@ export function InventoryView() {
         ...location,
         items: filteredInventory.filter(item => item.locationId === location.id),
     })).filter(location => location.items.length > 0);
-  }, [filteredInventory]);
+  }, [filteredInventory, locations]);
 
   return (
     <div className="space-y-4">
@@ -66,7 +66,7 @@ export function InventoryView() {
           <h2 className="text-3xl font-bold tracking-tight">Inventory</h2>
           <p className="text-muted-foreground">An overview of all equipment managed by the club.</p>
         </div>
-        <ActionDialogs items={items} locations={locations} inventory={inventory} onInventoryChange={setInventory} />
+        <ActionDialogs />
       </div>
 
       <Card>

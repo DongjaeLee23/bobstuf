@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -20,8 +21,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
-import type { Item, Location, InventoryEntry } from '@/lib/definitions';
 import { Combobox } from '../ui/combobox';
+import { useStore } from '@/lib/store';
 
 const moveSchema = z.object({
   itemId: z.string().min(1, 'Please select an item.'),
@@ -45,14 +46,8 @@ const discardSchema = z.object({
   locationId: z.string().min(1, 'Please select a location.'),
 });
 
-type ActionDialogsProps = {
-  items: Item[];
-  locations: Location[];
-  inventory: InventoryEntry[];
-  onInventoryChange: (newInventory: InventoryEntry[]) => void;
-};
-
-export function ActionDialogs({ items, locations, inventory, onInventoryChange }: ActionDialogsProps) {
+export function ActionDialogs() {
+  const { items, locations, inventory, onInventoryChange, addLog } = useStore();
   const [isMoveOpen, setMoveOpen] = useState(false);
   const [isAddOpen, setAddOpen] = useState(false);
   const [isDiscardOpen, setDiscardOpen] = useState(false);
@@ -88,6 +83,10 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
   function onAddSubmit(values: z.infer<typeof addSchema>) {
     const { itemId, quantity, destinationId } = values;
     let updated = false;
+    
+    const currentEntry = inventory.find(e => e.itemId === itemId && e.locationId === destinationId);
+    const previousState = `Quantity: ${currentEntry?.quantity || 0}`;
+
     const newInventory = inventory.map(entry => {
         if (entry.itemId === itemId && entry.locationId === destinationId) {
             updated = true;
@@ -101,11 +100,21 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
     }
 
     onInventoryChange(newInventory);
+
+    const item = items.find(i => i.id === itemId);
+    const location = locations.find(l => l.id === destinationId);
+    addLog({
+      action: 'ADD',
+      details: `Added ${quantity}x ${item?.name} to ${location?.name}`,
+      previousState: previousState,
+      currentState: `Quantity: ${(currentEntry?.quantity || 0) + quantity}`,
+    });
+
     toast({
       title: 'Success!',
       description: 'New equipment has been added.',
     });
-    addForm.reset();
+    addForm.reset({itemId: '', quantity: 1, destinationId: ''});
     setAddOpen(false);
   }
 
@@ -118,6 +127,8 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
         moveForm.setError('quantity', { message: 'Not enough stock at origin.'});
         return;
     }
+
+    const toEntry = inventory.find(e => e.itemId === itemId && e.locationId === toLocationId);
 
     const newInventory = [...inventory];
     
@@ -135,11 +146,22 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
 
     onInventoryChange(newInventory.filter(e => e.quantity > 0));
 
+    const item = items.find(i => i.id === itemId);
+    const fromLocation = locations.find(l => l.id === fromLocationId);
+    const toLocation = locations.find(l => l.id === toLocationId);
+    addLog({
+      action: 'MOVE',
+      details: `Moved ${quantity}x ${item?.name} from ${fromLocation?.name} to ${toLocation?.name}`,
+      previousState: `${fromLocation?.name}: ${fromEntry.quantity}, ${toLocation?.name}: ${toEntry?.quantity || 0}`,
+      currentState: `${fromLocation?.name}: ${fromEntry.quantity - quantity}, ${toLocation?.name}: ${(toEntry?.quantity || 0) + quantity}`,
+    });
+
+
     toast({
       title: 'Success!',
       description: 'Equipment has been moved.',
     });
-    moveForm.reset();
+    moveForm.reset({itemId: '', quantity: 1, fromLocationId: '', toLocationId: ''});
     setMoveOpen(false);
   }
 
@@ -161,16 +183,26 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
 
     onInventoryChange(newInventory);
 
+    const item = items.find(i => i.id === itemId);
+    const location = locations.find(l => l.id === locationId);
+    addLog({
+      action: 'DISCARD',
+      details: `Discarded ${quantity}x ${item?.name} from ${location?.name}`,
+      previousState: `Quantity: ${fromEntry.quantity}`,
+      currentState: `Quantity: ${fromEntry.quantity - quantity}`,
+    });
+
     toast({
       title: 'Success!',
       description: 'Equipment has been discarded.',
       variant: 'destructive',
     });
-    discardForm.reset();
+    discardForm.reset({itemId: '', quantity: 1, locationId: ''});
     setDiscardOpen(false);
   }
 
   const itemOptions = items.map(item => ({ value: item.id, label: item.name }));
+  const locationOptions = locations.map(loc => ({ value: loc.id, label: loc.name }));
 
   return (
     <div className="flex items-center gap-2">
@@ -227,7 +259,7 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Destination</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder="Select a destination location" />
@@ -294,9 +326,9 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Origin</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
-                        <SelectContent>{locations.map(loc => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
@@ -308,9 +340,9 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Destination</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="To" /></SelectTrigger></FormControl>
-                        <SelectContent>{locations.map(loc => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
@@ -378,9 +410,9 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                 render={({ field }) => (
                     <FormItem>
                       <FormLabel>Location</FormLabel>
-                      <Select onValuechange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
-                        <SelectContent>{locations.map(loc => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
