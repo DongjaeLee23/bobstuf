@@ -19,7 +19,7 @@ const navItems = [
   { href: '/categories', label: 'Category Management', icon: FolderKanban },
   { href: '/session', label: 'Inventory Session', icon: ClipboardList },
   { href: '/logs', label: 'Audit History', icon: History },
-  { href: '/settings', label: 'Import / Export', icon: Settings },
+  { href: '/settings', label: 'Export', icon: Settings },
 ];
 
 export function Sidebar() {
