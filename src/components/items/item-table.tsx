@@ -33,6 +33,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -50,7 +61,7 @@ const itemSchema = z.object({
 });
 
 export function ItemTable() {
-  const { items, setItems, categories, addLog } = useStore();
+  const { items, setItems, categories, addLog, inventory, onInventoryChange } = useStore();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
 
@@ -81,6 +92,29 @@ export function ItemTable() {
     form.reset(item);
     setDialogOpen(true);
   };
+
+  const handleDelete = (itemToDelete: Item) => {
+    // Filter out the deleted item
+    const newItems = items.filter(item => item.id !== itemToDelete.id);
+    setItems(newItems);
+    
+    // Filter out inventory entries for the deleted item
+    const newInventory = inventory.filter(entry => entry.itemId !== itemToDelete.id);
+    onInventoryChange(newInventory);
+
+    addLog({
+      action: 'DISCARD',
+      details: `Deleted item: ${itemToDelete.name} and all its stock.`,
+      previousState: JSON.stringify(itemToDelete),
+      currentState: 'N/A'
+    });
+    
+    toast({
+      title: "Item Deleted",
+      description: `${itemToDelete.name} and all associated inventory has been removed.`,
+      variant: 'destructive'
+    });
+  }
 
   function onSubmit(values: z.infer<typeof itemSchema>) {
     if (editingItem) {
@@ -166,21 +200,43 @@ export function ItemTable() {
                   <TableCell className="text-right">{item.minQuantity}</TableCell>
                   <TableCell className="text-right">{item.maxQuantity}</TableCell>
                   <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Toggle menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => handleEdit(item)}>Edit</DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <AlertDialog>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button aria-haspopup="true" size="icon" variant="ghost">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Toggle menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => handleEdit(item)}>Edit</DropdownMenuItem>
+                          <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                              Delete
+                            </DropdownMenuItem>
+                          </AlertDialogTrigger>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the item
+                            and remove all of its stock from every location.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="bg-destructive hover:bg-destructive/90"
+                            onClick={() => handleDelete(item)}
+                          >
+                            Delete Item
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </TableCell>
                 </TableRow>
               );
