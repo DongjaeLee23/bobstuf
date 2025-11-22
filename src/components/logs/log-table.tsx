@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { ActionLog } from '@/lib/definitions';
 import { format, parseISO } from 'date-fns';
 import { Undo2 } from 'lucide-react';
@@ -25,8 +25,25 @@ import {
 } from "@/components/ui/tooltip"
 import { useStore } from '@/lib/store';
 
+function LogTimestamp({ timestamp }: { timestamp: string }) {
+  const [formattedTimestamp, setFormattedTimestamp] = useState('');
+
+  useEffect(() => {
+    // This code runs only on the client, after hydration
+    setFormattedTimestamp(format(parseISO(timestamp), "MMM d, yyyy 'at' h:mm a"));
+  }, [timestamp]);
+
+  // Render a placeholder on the server and during initial client render
+  if (!formattedTimestamp) {
+    return null;
+  }
+
+  return <>{formattedTimestamp}</>;
+}
+
+
 export function LogTable() {
-  const { logs: allLogs } = useStore();
+  const { logs: allLogs, addLog } = useStore();
   const [logs, setLogs] = useState<ActionLog[]>(allLogs);
 
   const handleUndo = (logId: string) => {
@@ -74,7 +91,7 @@ export function LogTable() {
               {allLogs.map((log) => (
                 <TableRow key={log.id}>
                   <TableCell className="font-medium text-muted-foreground">
-                    {format(parseISO(log.timestamp), "MMM d, yyyy 'at' h:mm a")}
+                    <LogTimestamp timestamp={log.timestamp} />
                   </TableCell>
                   <TableCell>{getActionBadge(log.action)}</TableCell>
                   <TableCell>{log.details}</TableCell>
