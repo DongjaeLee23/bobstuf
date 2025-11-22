@@ -222,20 +222,20 @@ export function ItemTable() {
   const sortedItems = [...filteredItems].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex justify-between items-start gap-4">
+    <div className="space-y-4">
+       <CardHeader className="px-0">
+        <div className="flex flex-col md:flex-row justify-between items-start gap-4">
             <div className="flex-1">
                 <CardTitle>Master Item List</CardTitle>
                 <CardDescription>All possible items the club can own. Edit items or add new ones.</CardDescription>
             </div>
-            <div className="flex gap-2 items-center">
+            <div className="w-full md:w-auto flex gap-2 items-center">
               <div className="relative flex-1 md:grow-0">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                       type="search"
                       placeholder="Search items..."
-                      className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[240px]"
+                      className="w-full rounded-lg bg-background pl-8"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                   />
@@ -247,152 +247,156 @@ export function ItemTable() {
             </div>
         </div>
       </CardHeader>
-      <CardContent>
-        {sortedItems.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead className="text-right">Min Qty</TableHead>
-                <TableHead className="text-right">Max Qty</TableHead>
-                <TableHead>
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sortedItems.map((item) => {
-                const category = categories.find(c => c.id === item.categoryId);
-                
-                const itemInventory = inventory.filter(entry => entry.itemId === item.id && entry.quantity > 0);
-                const totalStock = itemInventory.reduce((acc, entry) => acc + entry.quantity, 0);
-                const stockLocations = locations.filter(loc => itemInventory.some(entry => entry.locationId === loc.id));
-                const locationCount = stockLocations.length;
-                const locationNames = stockLocations.map(l => l.name).join(', ');
+      
+      {!sortedItems.length && suggestedItems.length > 0 && (
+        <div className="text-center py-4">
+            <p className="font-medium">Did you mean:</p>
+            <div className="flex justify-center gap-2 mt-2">
+            {suggestedItems.map(item => (
+                <Button
+                key={item.id}
+                variant="outline"
+                size="sm"
+                onClick={() => setSearchTerm(item.name)}
+                >
+                {item.name}
+                </Button>
+            ))}
+            </div>
+        </div>
+      )}
 
-                let deleteDescription = `This action cannot be undone. This will permanently delete ${item.name} and remove all of its stock from every location.`;
-                if (totalStock > 0) {
-                  deleteDescription = `This will permanently delete ${item.name} and its ${totalStock} unit(s) of stock across ${locationCount} location(s) (${locationNames}). This action cannot be undone.`;
-                }
+      <Card>
+        <CardContent className="p-0">
+          {sortedItems.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead className="text-right">Min Qty</TableHead>
+                  <TableHead className="text-right">Max Qty</TableHead>
+                  <TableHead>
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sortedItems.map((item) => {
+                  const category = categories.find(c => c.id === item.categoryId);
+                  
+                  const itemInventory = inventory.filter(entry => entry.itemId === item.id && entry.quantity > 0);
+                  const totalStock = itemInventory.reduce((acc, entry) => acc + entry.quantity, 0);
+                  const stockLocations = locations.filter(loc => itemInventory.some(entry => entry.locationId === loc.id));
+                  const locationCount = stockLocations.length;
+                  const locationNames = stockLocations.map(l => l.name).join(', ');
+
+                  let deleteDescription = `This action cannot be undone. This will permanently delete ${item.name} and remove all of its stock from every location.`;
+                  if (totalStock > 0) {
+                    deleteDescription = `This will permanently delete ${item.name} and its ${totalStock} unit(s) of stock across ${locationCount} location(s) (${locationNames}). This action cannot be undone.`;
+                  }
 
 
-                return (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{category?.name ?? 'N/A'}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {item.isConsumable ? <Badge variant="secondary">Consumable</Badge> : 'Standard'}
-                    </TableCell>
-                    <TableCell className="text-right">{item.minQuantity}</TableCell>
-                    <TableCell className="text-right">{item.maxQuantity}</TableCell>
-                    <TableCell>
-                      <AlertDialog>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => handleEdit(item)}>Edit</DropdownMenuItem>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
-                                Delete
-                              </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              {deleteDescription}
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              className="bg-destructive hover:bg-destructive/90"
-                              onClick={() => handleDelete(item)}
-                            >
-                              Delete Item
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        ) : (
-          <div className="text-center py-10">
-            <p className="text-muted-foreground">No items found matching your search.</p>
-            {suggestedItems.length > 0 && (
-              <div className="mt-4">
-                <p className="font-medium">Did you mean:</p>
-                <div className="flex justify-center gap-2 mt-2">
-                  {suggestedItems.map(item => (
-                    <Button
-                      key={item.id}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSearchTerm(item.name)}
-                    >
-                      {item.name}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-        <Dialog open={isDialogOpen} onOpenChange={(isOpen) => { setDialogOpen(isOpen); if (!isOpen) setEditingItem(null); }}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{dialogTitle}</DialogTitle>
-              <DialogDescription>{dialogDescription}</DialogDescription>
-            </DialogHeader>
-            <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField control={form.control} name="name" render={({ field }) => (
-                        <FormItem><FormLabel>Item Name</FormLabel><FormControl><Input placeholder="e.g. Genesis Original Bow" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}/>
-                    <FormField control={form.control} name="categoryId" render={({ field }) => (
-                        <FormItem><FormLabel>Category</FormLabel>
-                            <Select onValueChange={field.onChange} value={field.value}>
-                                <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
-                                <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
-                            </Select>
-                        <FormMessage /></FormItem>
-                    )}/>
-                    <div className="grid grid-cols-2 gap-4">
-                        <FormField control={form.control} name="minQuantity" render={({ field }) => (
-                            <FormItem><FormLabel>Min Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                        <FormField control={form.control} name="maxQuantity" render={({ field }) => (
-                            <FormItem><FormLabel>Max Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
-                        )}/>
-                    </div>
-                    <FormField control={form.control} name="isConsumable" render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                            <div className="space-y-0.5"><FormLabel>Consumable Item</FormLabel><p className="text-sm text-muted-foreground">Tracked less frequently, like target faces or nocking points.</p></div>
-                            <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                        </FormItem>
-                    )}/>
-                    <DialogFooter><Button type="submit">{buttonText}</Button></DialogFooter>
-                </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
-      </CardContent>
-    </Card>
+                  return (
+                    <TableRow key={item.id}>
+                      <TableCell className="font-medium">{item.name}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline">{category?.name ?? 'N/A'}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        {item.isConsumable ? <Badge variant="secondary">Consumable</Badge> : 'Standard'}
+                      </TableCell>
+                      <TableCell className="text-right">{item.minQuantity}</TableCell>
+                      <TableCell className="text-right">{item.maxQuantity}</TableCell>
+                      <TableCell>
+                        <AlertDialog>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button aria-haspopup="true" size="icon" variant="ghost">
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">Toggle menu</span>
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              <DropdownMenuItem onClick={() => handleEdit(item)}>Edit</DropdownMenuItem>
+                              <AlertDialogTrigger asChild>
+                                <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                                  Delete
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                {deleteDescription}
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive hover:bg-destructive/90"
+                                onClick={() => handleDelete(item)}
+                              >
+                                Delete Item
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="text-center py-10">
+              <p className="text-muted-foreground">No items found matching your search.</p>
+            </div>
+          )}
+          <Dialog open={isDialogOpen} onOpenChange={(isOpen) => { setDialogOpen(isOpen); if (!isOpen) setEditingItem(null); }}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{dialogTitle}</DialogTitle>
+                <DialogDescription>{dialogDescription}</DialogDescription>
+              </DialogHeader>
+              <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                      <FormField control={form.control} name="name" render={({ field }) => (
+                          <FormItem><FormLabel>Item Name</FormLabel><FormControl><Input placeholder="e.g. Genesis Original Bow" {...field} /></FormControl><FormMessage /></FormItem>
+                      )}/>
+                      <FormField control={form.control} name="categoryId" render={({ field }) => (
+                          <FormItem><FormLabel>Category</FormLabel>
+                              <Select onValueChange={field.onChange} value={field.value}>
+                                  <FormControl><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger></FormControl>
+                                  <SelectContent>{categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                              </Select>
+                          <FormMessage /></FormItem>
+                      )}/>
+                      <div className="grid grid-cols-2 gap-4">
+                          <FormField control={form.control} name="minQuantity" render={({ field }) => (
+                              <FormItem><FormLabel>Min Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                          )}/>
+                          <FormField control={form.control} name="maxQuantity" render={({ field }) => (
+                              <FormItem><FormLabel>Max Quantity</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>
+                          )}/>
+                      </div>
+                      <FormField control={form.control} name="isConsumable" render={({ field }) => (
+                          <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                              <div className="space-y-0.5"><FormLabel>Consumable Item</FormLabel><p className="text-sm text-muted-foreground">Tracked less frequently, like target faces or nocking points.</p></div>
+                              <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                          </FormItem>
+                      )}/>
+                      <DialogFooter><Button type="submit">{buttonText}</Button></DialogFooter>
+                  </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

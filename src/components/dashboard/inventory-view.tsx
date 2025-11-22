@@ -184,37 +184,56 @@ export function InventoryView() {
         <ActionDialogs />
       </div>
 
-      <Card>
-        <CardHeader>
-            <div className="flex flex-col md:flex-row gap-4 justify-between">
-                <div className="relative flex-1 md:grow-0">
-                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        type="search"
-                        placeholder="Search by name..."
-                        className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                    />
-                </div>
-                <div className="flex gap-4">
-                  <MultiSelect
-                    options={categories.map(c => ({ value: c.id, label: c.name }))}
-                    selected={categoryFilter}
-                    onChange={setCategoryFilter}
-                    placeholder="Filter by category"
-                    className="md:w-[200px]"
-                  />
-                  <MultiSelect
-                    options={locations.map(l => ({ value: l.id, label: l.name }))}
-                    selected={locationFilter}
-                    onChange={setLocationFilter}
-                    placeholder="Filter by location"
-                    className="md:w-[200px]"
-                  />
-                </div>
+      <div className="space-y-4">
+        <div className="flex flex-col md:flex-row gap-4 justify-between">
+            <div className="relative flex-1 md:grow-0">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Search by name..."
+                    className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
             </div>
-        </CardHeader>
+            <div className="flex gap-4">
+              <MultiSelect
+                options={categories.map(c => ({ value: c.id, label: c.name }))}
+                selected={categoryFilter}
+                onChange={setCategoryFilter}
+                placeholder="Filter by category"
+                className="md:w-[200px]"
+              />
+              <MultiSelect
+                options={locations.map(l => ({ value: l.id, label: l.name }))}
+                selected={locationFilter}
+                onChange={setLocationFilter}
+                placeholder="Filter by location"
+                className="md:w-[200px]"
+              />
+            </div>
+        </div>
+        
+        {!hasResults && suggestedItems.length > 0 && (
+          <div className="text-center py-4 md:py-0">
+            <p className="font-medium">Did you mean:</p>
+            <div className="flex justify-center gap-2 mt-2">
+              {suggestedItems.map(item => (
+                <Button
+                  key={item.id}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSearchTerm(item.name)}
+                >
+                  {item.name}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <Card>
         <CardContent className="p-0">
           {hasResults ? (
             <Accordion 
@@ -351,23 +370,6 @@ export function InventoryView() {
           ) : (
             <div className="text-center py-10">
               <p className="text-muted-foreground">No items found matching your search.</p>
-              {suggestedItems.length > 0 && (
-                <div className="mt-4">
-                  <p className="font-medium">Did you mean:</p>
-                  <div className="flex justify-center gap-2 mt-2">
-                    {suggestedItems.map(item => (
-                      <Button
-                        key={item.id}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setSearchTerm(item.name)}
-                      >
-                        {item.name}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </CardContent>
