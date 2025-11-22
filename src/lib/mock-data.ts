@@ -1,3 +1,4 @@
+
 import type { Category, Item, Location, InventoryEntry, ActionLog } from '@/lib/definitions';
 
 export const categories: Category[] = [
@@ -49,32 +50,4 @@ export const inventory: InventoryEntry[] = [
   { itemId: 'item-1', locationId: 'loc-5', quantity: 2 },
 ];
 
-export const actionLogs: ActionLog[] = [
-  { 
-    id: 'log-1', 
-    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(), 
-    user: 'E. Manager', 
-    action: 'ADD', 
-    details: 'Added 5x WNS Axiom-Alpha 25" Riser',
-    previousState: 'Quantity: 0 in Shed',
-    currentState: 'Quantity: 5 in Shed'
-  },
-  { 
-    id: 'log-2', 
-    timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(), 
-    user: 'E. Manager', 
-    action: 'MOVE', 
-    details: 'Moved 2x Genesis Original Bow from Gym to Members',
-    previousState: 'Gym: 12, Members: 0',
-    currentState: 'Gym: 10, Members: 2'
-  },
-  { 
-    id: 'log-3', 
-    timestamp: new Date().toISOString(), 
-    user: 'E. Manager', 
-    action: 'DISCARD', 
-    details: 'Discarded 20x 80cm Target Face',
-    previousState: 'Shed: 140',
-    currentState: 'Shed: 120'
-  }
-];
+export const actionLogs: ActionLog[] = [];
