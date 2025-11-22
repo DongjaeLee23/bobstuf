@@ -60,6 +60,39 @@ const itemSchema = z.object({
   maxQuantity: z.coerce.number().int().min(0).default(0),
 });
 
+// Levenshtein distance function to find similar strings
+const levenshteinDistance = (a: string, b: string): number => {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+
+  const matrix = [];
+
+  for (let i = 0; i <= b.length; i++) {
+    matrix[i] = [i];
+  }
+
+  for (let j = 0; j <= a.length; j++) {
+    matrix[0][j] = j;
+  }
+
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1, // substitution
+          matrix[i][j - 1] + 1,     // insertion
+          matrix[i - 1][j] + 1      // deletion
+        );
+      }
+    }
+  }
+
+  return matrix[b.length][a.length];
+};
+
+
 export function ItemTable() {
   const { items, setItems, categories, addLog, inventory, onInventoryChange } = useStore();
   const [isDialogOpen, setDialogOpen] = useState(false);
@@ -157,10 +190,27 @@ export function ItemTable() {
   const buttonText = editingItem ? "Save Changes" : "Create Item";
 
   const filteredItems = useMemo(() => {
+    if (!searchTerm) return items;
     return items.filter(item => 
       item.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [items, searchTerm]);
+
+  const suggestedItems = useMemo(() => {
+    if (searchTerm.length < 3 || filteredItems.length > 0) {
+      return [];
+    }
+
+    // Suggest items with a small Levenshtein distance
+    return items
+      .map(item => ({
+        ...item,
+        distance: levenshteinDistance(searchTerm.toLowerCase(), item.name.toLowerCase()),
+      }))
+      .filter(item => item.distance > 0 && item.distance <= 3) // Threshold of 3 edits
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 3); // Show top 3 suggestions
+  }, [items, searchTerm, filteredItems]);
 
   const sortedItems = [...filteredItems].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -191,77 +241,100 @@ export function ItemTable() {
         </div>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead className="text-right">Min Qty</TableHead>
-              <TableHead className="text-right">Max Qty</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedItems.map((item) => {
-              const category = categories.find(c => c.id === item.categoryId);
-              return (
-                <TableRow key={item.id}>
-                  <TableCell className="font-medium">{item.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{category?.name ?? 'N/A'}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    {item.isConsumable ? <Badge variant="secondary">Consumable</Badge> : 'Standard'}
-                  </TableCell>
-                  <TableCell className="text-right">{item.minQuantity}</TableCell>
-                  <TableCell className="text-right">{item.maxQuantity}</TableCell>
-                  <TableCell>
-                    <AlertDialog>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button aria-haspopup="true" size="icon" variant="ghost">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => handleEdit(item)}>Edit</DropdownMenuItem>
-                          <AlertDialogTrigger asChild>
-                            <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
-                              Delete
-                            </DropdownMenuItem>
-                          </AlertDialogTrigger>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the item
-                            and remove all of its stock from every location.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            onClick={() => handleDelete(item)}
-                          >
-                            Delete Item
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        {sortedItems.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead className="text-right">Min Qty</TableHead>
+                <TableHead className="text-right">Max Qty</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sortedItems.map((item) => {
+                const category = categories.find(c => c.id === item.categoryId);
+                return (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.name}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{category?.name ?? 'N/A'}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {item.isConsumable ? <Badge variant="secondary">Consumable</Badge> : 'Standard'}
+                    </TableCell>
+                    <TableCell className="text-right">{item.minQuantity}</TableCell>
+                    <TableCell className="text-right">{item.maxQuantity}</TableCell>
+                    <TableCell>
+                      <AlertDialog>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Toggle menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => handleEdit(item)}>Edit</DropdownMenuItem>
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive focus:text-destructive focus:bg-destructive/10">
+                                Delete
+                              </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete the item
+                              and remove all of its stock from every location.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive hover:bg-destructive/90"
+                              onClick={() => handleDelete(item)}
+                            >
+                              Delete Item
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        ) : (
+          <div className="text-center py-10">
+            <p className="text-muted-foreground">No items found matching your search.</p>
+            {suggestedItems.length > 0 && (
+              <div className="mt-4">
+                <p className="font-medium">Did you mean:</p>
+                <div className="flex justify-center gap-2 mt-2">
+                  {suggestedItems.map(item => (
+                    <Button
+                      key={item.id}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSearchTerm(item.name)}
+                    >
+                      {item.name}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <Dialog open={isDialogOpen} onOpenChange={(isOpen) => { setDialogOpen(isOpen); if (!isOpen) setEditingItem(null); }}>
           <DialogContent>
             <DialogHeader>
