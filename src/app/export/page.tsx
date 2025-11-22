@@ -8,7 +8,7 @@ import { useStore } from '@/lib/store';
 import { Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
-export default function SettingsPage() {
+export default function ExportPage() {
   const { inventory, items, categories, locations } = useStore();
 
   const handleExport = (format: 'csv' | 'excel' | 'json') => {
@@ -66,7 +66,7 @@ export default function SettingsPage() {
   return (
     <Layout>
       <div className="space-y-4">
-        <h2 className="text-3xl font-bold tracking-tight">Settings</h2>
+        <h2 className="text-3xl font-bold tracking-tight">Export Inventory</h2>
         <Card>
             <CardHeader>
               <CardTitle>Export Data</CardTitle>
