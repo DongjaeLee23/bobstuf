@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -82,6 +82,24 @@ export function ActionDialogs() {
       locationId: ''
     },
   });
+  
+  const selectedItemId = moveForm.watch('itemId');
+
+  const originLocations = useMemo(() => {
+    if (!selectedItemId) {
+      return locations;
+    }
+    const itemInventory = inventory.filter(e => e.itemId === selectedItemId && e.quantity > 0);
+    const locationIdsWithStock = itemInventory.map(e => e.locationId);
+    return locations.filter(l => locationIdsWithStock.includes(l.id));
+  }, [selectedItemId, inventory, locations]);
+
+  useEffect(() => {
+    const { fromLocationId } = moveForm.getValues();
+    if (fromLocationId && !originLocations.some(loc => loc.id === fromLocationId)) {
+        moveForm.setValue('fromLocationId', '');
+    }
+  }, [selectedItemId, originLocations, moveForm]);
 
   function onAddSubmit(values: z.infer<typeof addSchema>) {
     const { itemId, quantity, destinationId } = values;
@@ -208,6 +226,7 @@ export function ActionDialogs() {
     .sort((a, b) => a.name.localeCompare(b.name))
     .map(item => ({ value: item.id, label: item.name }));
   const locationOptions = locations.map(loc => ({ value: loc.id, label: loc.name }));
+  const originLocationOptions = originLocations.map(loc => ({ value: loc.id, label: loc.name }));
 
   return (
     <div className="flex items-center gap-2">
@@ -343,7 +362,7 @@ export function ActionDialogs() {
                       <FormLabel>Origin</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
-                        <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
+                        <SelectContent>{originLocationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
@@ -461,5 +480,7 @@ export function ActionDialogs() {
     </div>
   );
 }
+
+    
 
     
