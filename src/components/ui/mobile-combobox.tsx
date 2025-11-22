@@ -17,6 +17,8 @@ import {
 import {
   Drawer,
   DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer"
 
@@ -56,7 +58,10 @@ export function MobileCombobox({
         </Button>
       </DrawerTrigger>
       <DrawerContent>
-        <div className="mt-4 border-t">
+        <DrawerHeader className="text-left">
+            <DrawerTitle>{placeholder}</DrawerTitle>
+        </DrawerHeader>
+        <div className="p-4 pt-0">
           <Command>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandList>
