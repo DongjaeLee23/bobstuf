@@ -13,36 +13,44 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-  DrawerFooter,
-  DrawerClose,
-} from '@/components/ui/drawer';
+  NestedDrawer,
+  NestedDrawerClose,
+  NestedDrawerContent,
+  NestedDrawerDescription,
+  NestedDrawerFooter,
+  NestedDrawerHeader,
+  NestedDrawerRoot,
+  NestedDrawerTitle,
+  NestedDrawerTrigger,
+} from '@/components/ui/nested-drawer';
 import { Button } from './button';
 
 type ResponsiveDialogProps = React.ComponentProps<typeof Dialog> &
-  React.ComponentProps<typeof Drawer>;
+  React.ComponentProps<typeof NestedDrawer>;
 
-const ResponsiveDialog = ({ ...props }: ResponsiveDialogProps) => {
+const ResponsiveDialog = ({ open, onOpenChange, ...props }: ResponsiveDialogProps) => {
   const isMobile = useIsMobile();
-  const DialogComponent = isMobile ? Drawer : Dialog;
-  return <DialogComponent {...props} />;
+
+  if (isMobile) {
+    // For mobile, we might need to wrap with NestedDrawerRoot if we have nested drawers
+    // but for a simple dialog-as-drawer, regular Drawer is fine.
+    // If nesting is needed, this implementation will change.
+    return <NestedDrawer open={open} onOpenChange={onOpenChange} {...props} />;
+  }
+  
+  return <Dialog open={open} onOpenChange={onOpenChange} {...props} />;
 };
 
 const ResponsiveDialogTrigger = ({ ...props }: React.ComponentProps<typeof DialogTrigger>) => {
   const isMobile = useIsMobile();
-  const TriggerComponent = isMobile ? DrawerTrigger : DialogTrigger;
+  const TriggerComponent = isMobile ? NestedDrawerTrigger : DialogTrigger;
   return <TriggerComponent {...props} />;
 };
 
-const ResponsiveDialogClose = ({ ...props }: React.ComponentProps<typeof DrawerClose>) => {
+const ResponsiveDialogClose = ({ ...props }: React.ComponentProps<typeof NestedDrawerClose>) => {
     const isMobile = useIsMobile();
     if (isMobile) {
-        return <DrawerClose {...props} />;
+        return <NestedDrawerClose {...props} />;
     }
     // Dialog has its own close button inside DialogContent
     return null;
@@ -50,21 +58,31 @@ const ResponsiveDialogClose = ({ ...props }: React.ComponentProps<typeof DrawerC
 
 const ResponsiveDialogContent = ({ children, ...props }: React.ComponentProps<typeof DialogContent>) => {
   const isMobile = useIsMobile();
-  const ContentComponent = isMobile ? DrawerContent : DialogContent;
-  return <ContentComponent {...props}>
-     <div className={isMobile ? "px-4" : ""}>{children}</div>
-  </ContentComponent>;
+  
+  if (isMobile) {
+    return (
+        <NestedDrawerContent {...props}>
+            <div className="px-4">{children}</div>
+        </NestedDrawerContent>
+    );
+  }
+
+  return (
+    <DialogContent {...props}>
+       <div>{children}</div>
+    </DialogContent>
+  );
 };
 
 const ResponsiveDialogHeader = ({ ...props }: React.ComponentProps<typeof DialogHeader>) => {
   const isMobile = useIsMobile();
-  const HeaderComponent = isMobile ? DrawerHeader : DialogHeader;
+  const HeaderComponent = isMobile ? NestedDrawerHeader : DialogHeader;
   return <HeaderComponent {...props} />;
 };
 
 const ResponsiveDialogTitle = ({ ...props }: React.ComponentProps<typeof DialogTitle>) => {
   const isMobile = useIsMobile();
-  const TitleComponent = isMobile ? DrawerTitle : DialogTitle;
+  const TitleComponent = isMobile ? NestedDrawerTitle : DialogTitle;
   return <TitleComponent {...props} />;
 };
 
@@ -72,17 +90,17 @@ const ResponsiveDialogDescription = ({
   ...props
 }: React.ComponentProps<typeof DialogDescription>) => {
   const isMobile = useIsMobile();
-  const DescriptionComponent = isMobile ? DrawerDescription : DialogDescription;
+  const DescriptionComponent = isMobile ? NestedDrawerDescription : DialogDescription;
   return <DescriptionComponent {...props} />;
 };
 
 const ResponsiveDialogFooter = ({ children, ...props }: React.ComponentProps<typeof DialogFooter>) => {
     const isMobile = useIsMobile();
-    const FooterComponent = isMobile ? DrawerFooter : DialogFooter;
+    const FooterComponent = isMobile ? NestedDrawerFooter : DialogFooter;
     return (
         <FooterComponent {...props}>
             {children}
-            {isMobile && <DrawerClose asChild><Button variant="outline">Cancel</Button></DrawerClose>}
+            {isMobile && <NestedDrawerClose asChild><Button variant="outline">Cancel</Button></NestedDrawerClose>}
         </FooterComponent>
     );
 };

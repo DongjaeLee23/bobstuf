@@ -25,6 +25,7 @@ import { Combobox } from '../ui/combobox';
 import { useStore } from '@/lib/store';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { FormDescription } from '../ui/form';
+import { NestedDrawerRoot } from '../ui/nested-drawer';
 
 const moveSchema = z.object({
   itemId: z.string().min(1, 'Please select an item.'),
@@ -47,6 +48,23 @@ const discardSchema = z.object({
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1.'),
   locationId: z.string().min(1, 'Please select a location.'),
 });
+
+const ActionDialogWrapper = ({
+  open,
+  onOpenChange,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: React.ReactNode;
+}) => {
+  const isMobile = useIsMobile();
+  
+  if (isMobile) {
+    return <NestedDrawerRoot open={open} onOpenChange={onOpenChange}>{children}</NestedDrawerRoot>
+  }
+  return <>{children}</>;
+};
 
 export function ActionDialogs() {
   const { items, locations, inventory, onInventoryChange, addLog } = useStore();
@@ -230,257 +248,259 @@ export function ActionDialogs() {
 
   return (
     <div className="flex items-center gap-2">
-      <ResponsiveDialog open={isAddOpen} onOpenChange={setAddOpen}>
-        <ResponsiveDialogTrigger asChild>
-          <Button size="sm" className="h-8 gap-1">
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add Equipment</span>
-          </Button>
-        </ResponsiveDialogTrigger>
-        <ResponsiveDialogContent>
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Add New Equipment</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>Add new stock of an existing item to a location.</ResponsiveDialogDescription>
-          </ResponsiveDialogHeader>
-          <Form {...addForm}>
-            <form onSubmit={addForm.handleSubmit(onAddSubmit)} className="space-y-4">
-              <FormField
-                control={addForm.control}
-                name="itemId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Item</FormLabel>
-                    <FormControl>
-                      <Combobox
-                        options={itemOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Select an item to add"
-                        searchPlaceholder="Search items..."
-                        emptyText="No items found."
-                      />
-                    </FormControl>
-                    {!isMobile && (
-                      <FormDescription>
-                        Use ↑ and ↓ to navigate, and ↩ to select.
-                      </FormDescription>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={addForm.control}
-                name="quantity"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quantity</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="e.g. 5" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={addForm.control}
-                name="destinationId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Destination</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a destination location" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {locations.map((loc) => (
-                          <SelectItem key={loc.id} value={loc.id}>
-                            {loc.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <ResponsiveDialogFooter>
-                <Button type="submit">Add Equipment</Button>
-              </ResponsiveDialogFooter>
-            </form>
-          </Form>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-      
-      <ResponsiveDialog open={isMoveOpen} onOpenChange={setMoveOpen}>
-        <ResponsiveDialogTrigger asChild>
-          <Button size="sm" variant="outline" className="h-8 gap-1">
-            <ArrowRightLeft className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Move</span>
-          </Button>
-        </ResponsiveDialogTrigger>
-        <ResponsiveDialogContent>
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Move Equipment</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>Move items between two locations. Multi-item movement is supported in one action.</ResponsiveDialogDescription>
-          </ResponsiveDialogHeader>
-          <Form {...moveForm}>
-            <form onSubmit={moveForm.handleSubmit(onMoveSubmit)} className="space-y-4">
-              <FormField
-                control={moveForm.control}
-                name="itemId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Item</FormLabel>
-                     <FormControl>
-                      <Combobox
-                        options={itemOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Select an item to move"
-                        searchPlaceholder="Search items..."
-                        emptyText="No items found."
-                      />
-                    </FormControl>
-                    {!isMobile && (
-                      <FormDescription>
-                        Use ↑ and ↓ to navigate, and ↩ to select.
-                      </FormDescription>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid grid-cols-2 gap-4">
+      <ActionDialogWrapper open={isAddOpen} onOpenChange={setAddOpen}>
+        <ResponsiveDialog open={isAddOpen} onOpenChange={setAddOpen}>
+          <ResponsiveDialogTrigger asChild>
+            <Button size="sm" className="h-8 gap-1">
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add Equipment</span>
+            </Button>
+          </ResponsiveDialogTrigger>
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>Add New Equipment</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>Add new stock of an existing item to a location.</ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <Form {...addForm}>
+              <form onSubmit={addForm.handleSubmit(onAddSubmit)} className="space-y-4">
                 <FormField
-                  control={moveForm.control}
-                  name="fromLocationId"
+                  control={addForm.control}
+                  name="itemId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Origin</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
-                        <SelectContent>{originLocationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <FormLabel>Item</FormLabel>
+                      <FormControl>
+                        <Combobox
+                          options={itemOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Select an item to add"
+                          searchPlaceholder="Search items..."
+                          emptyText="No items found."
+                        />
+                      </FormControl>
+                      {!isMobile && (
+                        <FormDescription>
+                          Use ↑ and ↓ to navigate, and ↩ to select.
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
-                  control={moveForm.control}
-                  name="toLocationId"
+                  control={addForm.control}
+                  name="quantity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantity</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g. 5" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={addForm.control}
+                  name="destinationId"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Destination</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="To" /></SelectTrigger></FormControl>
-                        <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select a destination location" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {locations.map((loc) => (
+                            <SelectItem key={loc.id} value={loc.id}>
+                              {loc.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
                       </Select>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              </div>
-               <FormField
-                control={moveForm.control}
-                name="quantity"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quantity</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="e.g. 2" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <ResponsiveDialogFooter>
-                <Button type="submit">Move Items</Button>
-              </ResponsiveDialogFooter>
-            </form>
-          </Form>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-
-      <ResponsiveDialog open={isDiscardOpen} onOpenChange={setDiscardOpen}>
-        <ResponsiveDialogTrigger asChild>
-          <Button size="sm" variant="destructive" className="h-8 gap-1">
-            <Trash2 className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Discard</span>
-          </Button>
-        </ResponsiveDialogTrigger>
-        <ResponsiveDialogContent>
-          <ResponsiveDialogHeader>
-            <ResponsiveDialogTitle>Discard Equipment</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription>Permanently remove items from inventory (e.g., broken or lost).</ResponsiveDialogDescription>
-          </ResponsiveDialogHeader>
-           <Form {...discardForm}>
-            <form onSubmit={discardForm.handleSubmit(onDiscardSubmit)} className="space-y-4">
-              <FormField
-                control={discardForm.control}
-                name="itemId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Item</FormLabel>
-                     <FormControl>
-                      <Combobox
-                        options={itemOptions}
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Select an item to discard"
-                        searchPlaceholder="Search items..."
-                        emptyText="No items found."
-                      />
-                    </FormControl>
-                    {!isMobile && (
-                      <FormDescription>
-                        Use ↑ and ↓ to navigate, and ↩ to select.
-                      </FormDescription>
-                    )}
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={discardForm.control}
-                name="locationId"
-                render={({ field }) => (
+                <ResponsiveDialogFooter>
+                  <Button type="submit">Add Equipment</Button>
+                </ResponsiveDialogFooter>
+              </form>
+            </Form>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+      </ActionDialogWrapper>
+      
+      <ActionDialogWrapper open={isMoveOpen} onOpenChange={setMoveOpen}>
+        <ResponsiveDialog open={isMoveOpen} onOpenChange={setMoveOpen}>
+          <ResponsiveDialogTrigger asChild>
+            <Button size="sm" variant="outline" className="h-8 gap-1">
+              <ArrowRightLeft className="h-3.5 w-3.5" />
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Move</span>
+            </Button>
+          </ResponsiveDialogTrigger>
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>Move Equipment</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>Move items between two locations. Multi-item movement is supported in one action.</ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <Form {...moveForm}>
+              <form onSubmit={moveForm.handleSubmit(onMoveSubmit)} className="space-y-4">
+                <FormField
+                  control={moveForm.control}
+                  name="itemId"
+                  render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Location</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
-                        <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
-                      </Select>
+                      <FormLabel>Item</FormLabel>
+                      <FormControl>
+                        <Combobox
+                          options={itemOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Select an item to move"
+                          searchPlaceholder="Search items..."
+                          emptyText="No items found."
+                        />
+                      </FormControl>
+                      {!isMobile && (
+                        <FormDescription>
+                          Use ↑ and ↓ to navigate, and ↩ to select.
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
-                )}
-              />
-               <FormField
-                control={discardForm.control}
-                name="quantity"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Quantity to Discard</FormLabel>
-                    <FormControl>
-                      <Input type="number" placeholder="e.g. 1" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <ResponsiveDialogFooter>
-                <Button type="submit" variant="destructive">Discard Items</Button>
-              </ResponsiveDialogFooter>
-            </form>
-          </Form>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
+                  )}
+                />
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={moveForm.control}
+                    name="fromLocationId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Origin</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
+                          <SelectContent>{originLocationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={moveForm.control}
+                    name="toLocationId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Destination</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="To" /></SelectTrigger></FormControl>
+                          <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+                <FormField
+                  control={moveForm.control}
+                  name="quantity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantity</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g. 2" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <ResponsiveDialogFooter>
+                  <Button type="submit">Move Items</Button>
+                </ResponsiveDialogFooter>
+              </form>
+            </Form>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+      </ActionDialogWrapper>
+
+      <ActionDialogWrapper open={isDiscardOpen} onOpenChange={setDiscardOpen}>
+        <ResponsiveDialog open={isDiscardOpen} onOpenChange={setDiscardOpen}>
+          <ResponsiveDialogTrigger asChild>
+            <Button size="sm" variant="destructive" className="h-8 gap-1">
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Discard</span>
+            </Button>
+          </ResponsiveDialogTrigger>
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogTitle>Discard Equipment</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>Permanently remove items from inventory (e.g., broken or lost).</ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <Form {...discardForm}>
+              <form onSubmit={discardForm.handleSubmit(onDiscardSubmit)} className="space-y-4">
+                <FormField
+                  control={discardForm.control}
+                  name="itemId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Item</FormLabel>
+                      <FormControl>
+                        <Combobox
+                          options={itemOptions}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Select an item to discard"
+                          searchPlaceholder="Search items..."
+                          emptyText="No items found."
+                        />
+                      </FormControl>
+                      {!isMobile && (
+                        <FormDescription>
+                          Use ↑ and ↓ to navigate, and ↩ to select.
+                        </FormDescription>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={discardForm.control}
+                  name="locationId"
+                  render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Location</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
+                          <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                  )}
+                />
+                <FormField
+                  control={discardForm.control}
+                  name="quantity"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Quantity to Discard</FormLabel>
+                      <FormControl>
+                        <Input type="number" placeholder="e.g. 1" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <ResponsiveDialogFooter>
+                  <Button type="submit" variant="destructive">Discard Items</Button>
+                </ResponsiveDialogFooter>
+              </form>
+            </Form>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+      </ActionDialogWrapper>
     </div>
   );
 }
-
-    
-
-    
