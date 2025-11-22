@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -6,7 +7,7 @@ import {
   Home,
   Package,
   History,
-  Settings,
+  Download,
   ClipboardList,
   FolderKanban,
 } from 'lucide-react';
@@ -19,7 +20,7 @@ const navItems = [
   { href: '/categories', label: 'Category Management', icon: FolderKanban },
   { href: '/session', label: 'Inventory Session', icon: ClipboardList },
   { href: '/logs', label: 'Audit History', icon: History },
-  { href: '/settings', label: 'Export', icon: Settings },
+  { href: '/settings', label: 'Export', icon: Download },
 ];
 
 export function Sidebar() {
