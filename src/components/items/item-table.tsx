@@ -96,7 +96,7 @@ const getSortedString = (s: string) => s.toLowerCase().split(/\s+/).sort().join(
 
 
 export function ItemTable() {
-  const { items, setItems, categories, addLog, inventory, onInventoryChange } = useStore();
+  const { items, setItems, categories, addLog, inventory, onInventoryChange, locations } = useStore();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -265,6 +265,19 @@ export function ItemTable() {
             <TableBody>
               {sortedItems.map((item) => {
                 const category = categories.find(c => c.id === item.categoryId);
+                
+                const itemInventory = inventory.filter(entry => entry.itemId === item.id && entry.quantity > 0);
+                const totalStock = itemInventory.reduce((acc, entry) => acc + entry.quantity, 0);
+                const stockLocations = locations.filter(loc => itemInventory.some(entry => entry.locationId === loc.id));
+                const locationCount = stockLocations.length;
+                const locationNames = stockLocations.map(l => l.name).join(', ');
+
+                let deleteDescription = `This action cannot be undone. This will permanently delete ${item.name} and remove all of its stock from every location.`;
+                if (totalStock > 0) {
+                  deleteDescription = `This will permanently delete ${item.name} and its ${totalStock} unit(s) of stock across ${locationCount} location(s) (${locationNames}). This action cannot be undone.`;
+                }
+
+
                 return (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.name}</TableCell>
@@ -299,8 +312,7 @@ export function ItemTable() {
                           <AlertDialogHeader>
                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the item
-                              and remove all of its stock from every location.
+                              {deleteDescription}
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
