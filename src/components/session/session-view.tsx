@@ -12,13 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
 import type { InventoryEntry } from '@/lib/definitions';
@@ -26,6 +19,7 @@ import { useStore } from '@/lib/store';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Search } from 'lucide-react';
 import { produce } from 'immer';
+import { MultiSelect } from '../ui/multi-select';
 
 type SessionViewProps = {
     onFinishSession: () => void;
@@ -35,8 +29,8 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
   const { inventory: initialInventory, onInventoryChange, items, locations, categories, addLog } = useStore();
   const [sessionInventory, setSessionInventory] = useState<InventoryEntry[]>(() => JSON.parse(JSON.stringify(initialInventory)));
   const [searchTerm, setSearchTerm] = useState('');
-  const [locationFilter, setLocationFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [locationFilter, setLocationFilter] = useState<string[]>([]);
+  const [categoryFilter, setCategoryFilter] = useState<string[]>([]);
   const [openAccordions, setOpenAccordions] = useState<string[]>([]);
 
   const handleQuantityChange = (itemId: string, locationId: string, newQuantity: string) => {
@@ -106,11 +100,11 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
 
     const filtered = enriched
         .filter(entry => entry.item.name.toLowerCase().includes(searchTerm.toLowerCase()))
-        .filter(entry => categoryFilter === 'all' || entry.item.categoryId === categoryFilter);
+        .filter(entry => categoryFilter.length === 0 || categoryFilter.includes(entry.item.categoryId));
 
-    const locationsToDisplay = locationFilter === 'all' 
+    const locationsToDisplay = locationFilter.length === 0
       ? locations 
-      : locations.filter(l => l.id === locationFilter);
+      : locations.filter(l => locationFilter.includes(l.id));
 
     return locationsToDisplay.map(location => ({
         ...location,
@@ -120,10 +114,11 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
     })).filter(location => location.items.length > 0);
   }, [sessionInventory, searchTerm, locationFilter, categoryFilter, items, locations, initialInventory, categories]);
   
-  // This effect will automatically open a location if it's the only one selected in the filter
   useMemo(() => {
-    if (locationFilter !== 'all') {
-      setOpenAccordions([locationFilter]);
+    if (locationFilter.length === 1) {
+      setOpenAccordions(locationFilter);
+    } else {
+      setOpenAccordions([]);
     }
   }, [locationFilter]);
 
@@ -170,28 +165,20 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                   />
               </div>
               <div className="flex gap-4">
-                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                    <SelectTrigger className="md:w-[200px]">
-                        <SelectValue placeholder="Filter by category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Categories</SelectItem>
-                        {categories.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                <Select value={locationFilter} onValueChange={setLocationFilter}>
-                    <SelectTrigger className="md:w-[200px]">
-                        <SelectValue placeholder="Filter by location" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Locations</SelectItem>
-                        {locations.map((loc) => (
-                            <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <MultiSelect
+                    options={categories.map(cat => ({ value: cat.id, label: cat.name }))}
+                    selected={categoryFilter}
+                    onChange={setCategoryFilter}
+                    placeholder="Filter by category"
+                    className="md:w-[200px]"
+                />
+                <MultiSelect
+                    options={locations.map(loc => ({ value: loc.id, label: loc.name }))}
+                    selected={locationFilter}
+                    onChange={setLocationFilter}
+                    placeholder="Filter by location"
+                    className="md:w-[200px]"
+                />
               </div>
           </div>
           <Accordion 
