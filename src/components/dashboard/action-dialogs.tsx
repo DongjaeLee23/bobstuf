@@ -48,14 +48,29 @@ export function ActionDialogs() {
   
   const moveForm = useForm<z.infer<typeof moveSchema>>({
     resolver: zodResolver(moveSchema),
+    defaultValues: {
+      itemId: '',
+      quantity: 0,
+      fromLocationId: '',
+      toLocationId: '',
+    },
   });
 
   const addForm = useForm<z.infer<typeof addSchema>>({
     resolver: zodResolver(addSchema),
+    defaultValues: {
+      itemId: '',
+      quantity: 0,
+      destinationId: '',
+    },
   });
 
   const discardForm = useForm<z.infer<typeof discardSchema>>({
     resolver: zodResolver(discardSchema),
+    defaultValues: {
+      itemId: '',
+      quantity: 0,
+    },
   });
 
   function onMoveSubmit(values: z.infer<typeof moveSchema>) {
