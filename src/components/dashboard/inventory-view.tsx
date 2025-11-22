@@ -35,6 +35,18 @@ export function InventoryView() {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
+  const itemTotals = useMemo(() => {
+    const totals: { [key: string]: number } = {};
+    inventory.forEach(entry => {
+      if (totals[entry.itemId]) {
+        totals[entry.itemId] += entry.quantity;
+      } else {
+        totals[entry.itemId] = entry.quantity;
+      }
+    });
+    return totals;
+  }, [inventory]);
+
   const enrichedInventory = useMemo(() => {
     return inventory.map((entry) => {
       const item = items.find((i) => i.id === entry.itemId)!;
@@ -117,25 +129,31 @@ export function InventoryView() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {location.items.map((entry) => (
+                      {location.items.map((entry) => {
+                        const totalQuantity = itemTotals[entry.item.id] || 0;
+                        return (
                         <TableRow key={entry.item.id + entry.location.id}>
                           <TableCell className="font-medium">{entry.item.name}</TableCell>
                           <TableCell>{entry.category.name}</TableCell>
-                          <TableCell className="text-right">{entry.quantity}</TableCell>
+                          <TableCell className="text-right">
+                            {entry.quantity}
+                            <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
+                          </TableCell>
                           <TableCell className="text-right text-muted-foreground">
                             {entry.item.minQuantity} - {entry.item.maxQuantity}
                           </TableCell>
                           <TableCell>
-                            {entry.quantity < entry.item.minQuantity ? (
+                            {totalQuantity < entry.item.minQuantity ? (
                               <Badge variant="destructive">Low Stock</Badge>
-                            ) : entry.quantity > entry.item.maxQuantity ? (
+                            ) : totalQuantity > entry.item.maxQuantity ? (
                               <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
                             ) : (
                               <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
                             )}
                           </TableCell>
                         </TableRow>
-                      ))}
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </AccordionContent>
