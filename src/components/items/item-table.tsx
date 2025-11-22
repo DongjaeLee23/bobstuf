@@ -26,13 +26,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger,
+} from '@/components/ui/responsive-dialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -355,12 +356,12 @@ export function ItemTable() {
               <p className="text-muted-foreground">No items found matching your search.</p>
             </div>
           )}
-          <Dialog open={isDialogOpen} onOpenChange={(isOpen) => { setDialogOpen(isOpen); if (!isOpen) setEditingItem(null); }}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>{dialogTitle}</DialogTitle>
-                <DialogDescription>{dialogDescription}</DialogDescription>
-              </DialogHeader>
+          <ResponsiveDialog open={isDialogOpen} onOpenChange={(isOpen) => { setDialogOpen(isOpen); if (!isOpen) setEditingItem(null); }}>
+            <ResponsiveDialogContent>
+              <ResponsiveDialogHeader>
+                <ResponsiveDialogTitle>{dialogTitle}</ResponsiveDialogTitle>
+                <ResponsiveDialogDescription>{dialogDescription}</ResponsiveDialogDescription>
+              </ResponsiveDialogHeader>
               <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                       <FormField control={form.control} name="name" render={({ field }) => (
@@ -388,11 +389,11 @@ export function ItemTable() {
                               <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                           </FormItem>
                       )}/>
-                      <DialogFooter><Button type="submit">{buttonText}</Button></DialogFooter>
+                      <ResponsiveDialogFooter><Button type="submit">{buttonText}</Button></ResponsiveDialogFooter>
                   </form>
               </Form>
-            </DialogContent>
-          </Dialog>
+            </ResponsiveDialogContent>
+          </ResponsiveDialog>
         </CardContent>
       </Card>
     </div>

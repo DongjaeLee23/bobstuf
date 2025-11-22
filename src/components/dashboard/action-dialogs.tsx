@@ -9,14 +9,14 @@ import { PlusCircle, ArrowRightLeft, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger,
+} from '@/components/ui/responsive-dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -230,18 +230,18 @@ export function ActionDialogs() {
 
   return (
     <div className="flex items-center gap-2">
-      <Dialog open={isAddOpen} onOpenChange={setAddOpen}>
-        <DialogTrigger asChild>
+      <ResponsiveDialog open={isAddOpen} onOpenChange={setAddOpen}>
+        <ResponsiveDialogTrigger asChild>
           <Button size="sm" className="h-8 gap-1">
             <PlusCircle className="h-3.5 w-3.5" />
             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add Equipment</span>
           </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add New Equipment</DialogTitle>
-            <DialogDescription>Add new stock of an existing item to a location.</DialogDescription>
-          </DialogHeader>
+        </ResponsiveDialogTrigger>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Add New Equipment</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>Add new stock of an existing item to a location.</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
           <Form {...addForm}>
             <form onSubmit={addForm.handleSubmit(onAddSubmit)} className="space-y-4">
               <FormField
@@ -306,26 +306,26 @@ export function ActionDialogs() {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <ResponsiveDialogFooter>
                 <Button type="submit">Add Equipment</Button>
-              </DialogFooter>
+              </ResponsiveDialogFooter>
             </form>
           </Form>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
       
-      <Dialog open={isMoveOpen} onOpenChange={setMoveOpen}>
-        <DialogTrigger asChild>
+      <ResponsiveDialog open={isMoveOpen} onOpenChange={setMoveOpen}>
+        <ResponsiveDialogTrigger asChild>
           <Button size="sm" variant="outline" className="h-8 gap-1">
             <ArrowRightLeft className="h-3.5 w-3.5" />
             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Move</span>
           </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Move Equipment</DialogTitle>
-            <DialogDescription>Move items between two locations. Multi-item movement is supported in one action.</DialogDescription>
-          </DialogHeader>
+        </ResponsiveDialogTrigger>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Move Equipment</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>Move items between two locations. Multi-item movement is supported in one action.</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
           <Form {...moveForm}>
             <form onSubmit={moveForm.handleSubmit(onMoveSubmit)} className="space-y-4">
               <FormField
@@ -396,26 +396,26 @@ export function ActionDialogs() {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <ResponsiveDialogFooter>
                 <Button type="submit">Move Items</Button>
-              </DialogFooter>
+              </ResponsiveDialogFooter>
             </form>
           </Form>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
-      <Dialog open={isDiscardOpen} onOpenChange={setDiscardOpen}>
-        <DialogTrigger asChild>
+      <ResponsiveDialog open={isDiscardOpen} onOpenChange={setDiscardOpen}>
+        <ResponsiveDialogTrigger asChild>
           <Button size="sm" variant="destructive" className="h-8 gap-1">
             <Trash2 className="h-3.5 w-3.5" />
             <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Discard</span>
           </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Discard Equipment</DialogTitle>
-            <DialogDescription>Permanently remove items from inventory (e.g., broken or lost).</DialogDescription>
-          </DialogHeader>
+        </ResponsiveDialogTrigger>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Discard Equipment</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>Permanently remove items from inventory (e.g., broken or lost).</ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
            <Form {...discardForm}>
             <form onSubmit={discardForm.handleSubmit(onDiscardSubmit)} className="space-y-4">
               <FormField
@@ -470,13 +470,13 @@ export function ActionDialogs() {
                   </FormItem>
                 )}
               />
-              <DialogFooter>
+              <ResponsiveDialogFooter>
                 <Button type="submit" variant="destructive">Discard Items</Button>
-              </DialogFooter>
+              </ResponsiveDialogFooter>
             </form>
           </Form>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </div>
   );
 }
