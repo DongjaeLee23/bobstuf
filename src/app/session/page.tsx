@@ -1,9 +1,22 @@
+'use client';
+
+import { useState } from 'react';
 import { Layout } from '@/components/layout';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FileText } from 'lucide-react';
+import { SessionView } from '@/components/session/session-view';
 
 export default function SessionPage() {
+  const [sessionActive, setSessionActive] = useState(false);
+
+  if (sessionActive) {
+    return (
+      <Layout>
+        <SessionView onFinishSession={() => setSessionActive(false)} />
+      </Layout>
+    );
+  }
+
   return (
     <Layout>
       <div className="flex items-center justify-between space-y-2">
@@ -16,7 +29,9 @@ export default function SessionPage() {
           <p className="text-sm text-muted-foreground max-w-md">
             Use this mode for a full inventory sweep. You can quickly edit quantities for each item by location and track any discrepancies. When you're done, save the session to generate a summary of all changes.
           </p>
-          <Button className="mt-4">Start New Session</Button>
+          <Button className="mt-4" onClick={() => setSessionActive(true)}>
+            Start New Session
+          </Button>
         </div>
       </div>
     </Layout>
