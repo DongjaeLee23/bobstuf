@@ -32,10 +32,11 @@ type SessionViewProps = {
 };
 
 export function SessionView({ onFinishSession }: SessionViewProps) {
-  const { inventory: initialInventory, onInventoryChange, items, locations, addLog } = useStore();
+  const { inventory: initialInventory, onInventoryChange, items, locations, categories, addLog } = useStore();
   const [sessionInventory, setSessionInventory] = useState<InventoryEntry[]>(() => JSON.parse(JSON.stringify(initialInventory)));
   const [searchTerm, setSearchTerm] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
 
   const handleQuantityChange = (itemId: string, locationId: string, newQuantity: string) => {
     const quantity = parseInt(newQuantity, 10);
@@ -87,7 +88,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
         const sessionEntry = sessionInventory.find(e => e.itemId === item.id && e.locationId === location.id);
         const initialEntry = initialInventory.find(e => e.itemId === item.id && e.locationId === location.id);
 
-        const category = items.find(c => c.id === item.categoryId) ? items.find(c => c.id === item.categoryId) : { name: 'N/A' };
+        const category = categories.find(c => c.id === item.categoryId);
         
         return {
           itemId: item.id,
@@ -96,13 +97,15 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
           initialQuantity: initialEntry?.quantity ?? 0,
           item,
           location,
-          category: category!
+          category: category ?? {id: 'cat-none', name: 'N/A'}
         };
       });
       return locationEntries;
     }).filter(entry => entry.quantity > 0 || entry.initialQuantity > 0);
 
-    const filteredByName = enriched.filter(entry => entry.item.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    const filtered = enriched
+        .filter(entry => entry.item.name.toLowerCase().includes(searchTerm.toLowerCase()))
+        .filter(entry => categoryFilter === 'all' || entry.item.categoryId === categoryFilter);
 
     const locationsToDisplay = locationFilter === 'all' 
       ? locations 
@@ -110,9 +113,9 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
 
     return locationsToDisplay.map(location => ({
         ...location,
-        items: filteredByName.filter(item => item.locationId === location.id),
+        items: filtered.filter(item => item.locationId === location.id),
     })).filter(location => location.items.length > 0);
-  }, [sessionInventory, searchTerm, locationFilter, items, locations, initialInventory]);
+  }, [sessionInventory, searchTerm, locationFilter, categoryFilter, items, locations, initialInventory, categories]);
 
   const activeLocations = useMemo(() => {
     if (locationFilter === 'all') {
@@ -162,17 +165,30 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                       onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
-              <Select value={locationFilter} onValueChange={setLocationFilter}>
-                  <SelectTrigger className="md:w-[200px]">
-                      <SelectValue placeholder="Filter by location" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
-                      {locations.map((loc) => (
-                          <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
-                      ))}
-                  </SelectContent>
-              </Select>
+              <div className="flex gap-4">
+                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                    <SelectTrigger className="md:w-[200px]">
+                        <SelectValue placeholder="Filter by category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Categories</SelectItem>
+                        {categories.map((cat) => (
+                            <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <Select value={locationFilter} onValueChange={setLocationFilter}>
+                    <SelectTrigger className="md:w-[200px]">
+                        <SelectValue placeholder="Filter by location" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Locations</SelectItem>
+                        {locations.map((loc) => (
+                            <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+              </div>
           </div>
           <Accordion type="multiple" value={activeLocations} className="w-full">
             {inventoryByLocation.map((location) => (
