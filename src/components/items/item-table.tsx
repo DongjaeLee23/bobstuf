@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { PlusCircle, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, MoreHorizontal, Search } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import {
   Table,
@@ -64,6 +64,7 @@ export function ItemTable() {
   const { items, setItems, categories, addLog, inventory, onInventoryChange } = useStore();
   const [isDialogOpen, setDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const form = useForm<z.infer<typeof itemSchema>>({
     resolver: zodResolver(itemSchema),
@@ -155,20 +156,38 @@ export function ItemTable() {
   const dialogDescription = editingItem ? `Editing details for ${editingItem.name}.` : "Define a new type of equipment for your inventory.";
   const buttonText = editingItem ? "Save Changes" : "Create Item";
 
-  const sortedItems = [...items].sort((a, b) => a.name.localeCompare(b.name));
+  const filteredItems = useMemo(() => {
+    return items.filter(item => 
+      item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [items, searchTerm]);
+
+  const sortedItems = [...filteredItems].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex justify-between items-start">
-            <div>
+        <div className="flex justify-between items-start gap-4">
+            <div className="flex-1">
                 <CardTitle>Master Item List</CardTitle>
                 <CardDescription>All possible items the club can own. Edit items or add new ones.</CardDescription>
             </div>
-            <Button size="sm" className="gap-1" onClick={handleAddNew}>
-              <PlusCircle className="h-4 w-4" />
-              Add New Item
-            </Button>
+            <div className="flex gap-2 items-center">
+              <div className="relative flex-1 md:grow-0">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                      type="search"
+                      placeholder="Search items..."
+                      className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[240px]"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+              </div>
+              <Button size="sm" className="gap-1" onClick={handleAddNew}>
+                <PlusCircle className="h-4 w-4" />
+                Add New Item
+              </Button>
+            </div>
         </div>
       </CardHeader>
       <CardContent>
