@@ -282,7 +282,11 @@ export function ActionDialogs() {
                           emptyText="No items found."
                         />
                       </FormControl>
-                      {!isMobile && (
+                      {isMobile ? (
+                        <FormDescription>
+                          Type to search and tap the desired item to select.
+                        </FormDescription>
+                      ) : (
                         <FormDescription>
                           Use ↑ and ↓ to navigate, and ↩ to select.
                         </FormDescription>
@@ -368,7 +372,11 @@ export function ActionDialogs() {
                           emptyText="No items found."
                         />
                       </FormControl>
-                      {!isMobile && (
+                      {isMobile ? (
+                        <FormDescription>
+                          Type to search and tap the desired item to select.
+                        </FormDescription>
+                      ) : (
                         <FormDescription>
                           Use ↑ and ↓ to navigate, and ↩ to select.
                         </FormDescription>
