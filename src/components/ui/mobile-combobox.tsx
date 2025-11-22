@@ -22,8 +22,10 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer"
 
+type Option = { value: string; label: string };
+
 type MobileComboboxProps = {
-  options: { value: string; label: string }[]
+  options: Option[]
   value?: string
   onChange: (value: string) => void
   placeholder?: string
@@ -41,8 +43,24 @@ export function MobileCombobox({
   emptyText = "No results found.",
   triggerClassName,
 }: MobileComboboxProps) {
-  const [open, setOpen] = React.useState(false)
-  const selectedOption = options.find((option) => option.value === value)
+  const [open, setOpen] = React.useState(false);
+  const [search, setSearch] = React.useState('');
+  const selectedOption = options.find((option) => option.value === value);
+
+  const filteredOptions = React.useMemo(() => {
+    if (!search) return options;
+    return options.filter(option => 
+      option.label.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [options, search]);
+
+  const handleFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (filteredOptions.length === 1) {
+        onChange(filteredOptions[0].value);
+        setOpen(false);
+    }
+  };
 
   return (
     <Drawer open={open} onOpenChange={setOpen}>
@@ -62,31 +80,37 @@ export function MobileCombobox({
             <DrawerTitle>{placeholder}</DrawerTitle>
         </DrawerHeader>
         <div className="p-4 pt-0">
-          <Command>
-            <CommandInput placeholder={searchPlaceholder} />
-            <CommandList>
-              <CommandEmpty>{emptyText}</CommandEmpty>
-              <CommandGroup>
-                {options.map((option) => (
-                  <CommandItem
-                    key={option.value}
-                    onSelect={() => {
-                      onChange(option.value === value ? "" : option.value)
-                      setOpen(false)
-                    }}
-                  >
-                    <Check
-                      className={cn(
-                        "mr-2 h-4 w-4",
-                        value === option.value ? "opacity-100" : "opacity-0"
-                      )}
-                    />
-                    {option.label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
+          <form onSubmit={handleFormSubmit}>
+            <Command shouldFilter={false}>
+              <CommandInput 
+                placeholder={searchPlaceholder} 
+                value={search}
+                onValueChange={setSearch}
+              />
+              <CommandList>
+                <CommandEmpty>{emptyText}</CommandEmpty>
+                <CommandGroup>
+                  {filteredOptions.map((option) => (
+                    <CommandItem
+                      key={option.value}
+                      onSelect={() => {
+                        onChange(option.value === value ? "" : option.value)
+                        setOpen(false)
+                      }}
+                    >
+                      <Check
+                        className={cn(
+                          "mr-2 h-4 w-4",
+                          value === option.value ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                      {option.label}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </form>
         </div>
       </DrawerContent>
     </Drawer>

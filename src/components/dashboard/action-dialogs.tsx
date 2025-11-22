@@ -284,7 +284,7 @@ export function ActionDialogs() {
                       </FormControl>
                       {isMobile ? (
                         <FormDescription>
-                          Type to search and tap the desired item to select.
+                          Type to search and press Go on your keyboard to select an item.
                         </FormDescription>
                       ) : (
                         <FormDescription>
@@ -374,7 +374,7 @@ export function ActionDialogs() {
                       </FormControl>
                       {isMobile ? (
                         <FormDescription>
-                          Type to search and tap the desired item to select.
+                          Type to search and press Go on your keyboard to select an item.
                         </FormDescription>
                       ) : (
                         <FormDescription>
@@ -470,7 +470,7 @@ export function ActionDialogs() {
                       </FormControl>
                        {isMobile ? (
                         <FormDescription>
-                          Type to search and tap the desired item to select.
+                          Type to search and press Go on your keyboard to select an item.
                         </FormDescription>
                       ) : (
                         <FormDescription>
@@ -487,7 +487,7 @@ export function ActionDialogs() {
                   render={({ field }) => (
                       <FormItem>
                         <FormLabel>Location</FormLabel>
-                        <Select onValueChange={field.onChange} value={field.value}>
+                        <Select onValuechange={field.onChange} value={field.value}>
                           <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
                           <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
                         </Select>
