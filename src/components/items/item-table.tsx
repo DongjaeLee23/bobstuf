@@ -121,6 +121,8 @@ export function ItemTable() {
   const dialogDescription = editingItem ? `Editing details for ${editingItem.name}.` : "Define a new type of equipment for your inventory.";
   const buttonText = editingItem ? "Save Changes" : "Create Item";
 
+  const sortedItems = [...items].sort((a, b) => a.name.localeCompare(b.name));
+
   return (
     <Card>
       <CardHeader>
@@ -150,7 +152,7 @@ export function ItemTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((item) => {
+            {sortedItems.map((item) => {
               const category = categories.find(c => c.id === item.categoryId);
               return (
                 <TableRow key={item.id}>

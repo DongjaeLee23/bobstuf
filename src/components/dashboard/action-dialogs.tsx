@@ -201,7 +201,9 @@ export function ActionDialogs() {
     setDiscardOpen(false);
   }
 
-  const itemOptions = items.map(item => ({ value: item.id, label: item.name }));
+  const itemOptions = [...items]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(item => ({ value: item.id, label: item.name }));
   const locationOptions = locations.map(loc => ({ value: loc.id, label: loc.name }));
 
   return (

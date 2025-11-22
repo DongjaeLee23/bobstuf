@@ -113,7 +113,9 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
 
     return locationsToDisplay.map(location => ({
         ...location,
-        items: filtered.filter(item => item.locationId === location.id),
+        items: filtered
+            .filter(item => item.locationId === location.id)
+            .sort((a, b) => a.item.name.localeCompare(b.item.name)),
     })).filter(location => location.items.length > 0);
   }, [sessionInventory, searchTerm, locationFilter, categoryFilter, items, locations, initialInventory, categories]);
 

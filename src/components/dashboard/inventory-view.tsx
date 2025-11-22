@@ -67,7 +67,9 @@ export function InventoryView() {
   const inventoryByLocation = useMemo(() => {
     return locations.map(location => ({
         ...location,
-        items: filteredInventory.filter(item => item.locationId === location.id),
+        items: filteredInventory
+            .filter(item => item.locationId === location.id)
+            .sort((a, b) => a.item.name.localeCompare(b.item.name)),
     })).filter(location => location.items.length > 0);
   }, [filteredInventory, locations]);
 
