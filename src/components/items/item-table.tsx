@@ -223,30 +223,28 @@ export function ItemTable() {
 
   return (
     <div className="space-y-4">
-       <CardHeader className="px-0">
-        <div className="flex flex-col md:flex-row justify-between items-start gap-4">
-            <div className="flex-1">
-                <CardTitle>Master Item List</CardTitle>
-                <CardDescription>All possible items the club can own. Edit items or add new ones.</CardDescription>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex-1">
+              <h2 className="text-3xl font-bold tracking-tight">Item Management</h2>
+              <p className="text-muted-foreground">All possible items the club can own. Edit items or add new ones.</p>
+          </div>
+          <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Search items..."
+                    className="w-full rounded-lg bg-background pl-8"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
             </div>
-            <div className="w-full md:w-auto flex gap-2 items-center">
-              <div className="relative flex-1 md:grow-0">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                      type="search"
-                      placeholder="Search items..."
-                      className="w-full rounded-lg bg-background pl-8"
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-              </div>
-              <Button size="sm" className="gap-1" onClick={handleAddNew}>
-                <PlusCircle className="h-4 w-4" />
-                Add New Item
-              </Button>
-            </div>
-        </div>
-      </CardHeader>
+            <Button size="sm" className="gap-1" onClick={handleAddNew}>
+              <PlusCircle className="h-4 w-4" />
+              Add New Item
+            </Button>
+          </div>
+      </div>
       
       {!sortedItems.length && suggestedItems.length > 0 && (
         <div className="text-center py-4">
