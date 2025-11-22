@@ -68,6 +68,8 @@ export function LogTable() {
     }
   }
 
+  const sortedLogs = [...allLogs].reverse();
+
   return (
     <Card>
       <CardHeader>
@@ -88,7 +90,7 @@ export function LogTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {allLogs.map((log) => (
+              {sortedLogs.map((log) => (
                 <TableRow key={log.id}>
                   <TableCell className="font-medium text-muted-foreground">
                     <LogTimestamp timestamp={log.timestamp} />
