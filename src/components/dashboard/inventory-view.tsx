@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Search } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { Badge } from '@/components/ui/badge';
@@ -128,8 +128,8 @@ export function InventoryView() {
       .sort((a,b) => a.name.localeCompare(b.name));
   }, [items, itemTotals, categories, searchTerm, categoryFilter, locationFilter]);
   
-  useMemo(() => {
-    if (locationFilter.length === 1 && inventoryByLocation.length > 0) {
+  useEffect(() => {
+    if (locationFilter.length === 1 && inventoryByLocation.some(loc => loc.id === locationFilter[0])) {
       setOpenAccordions(locationFilter);
     } else {
       setOpenAccordions([]);

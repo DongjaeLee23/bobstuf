@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   Accordion,
   AccordionContent,
@@ -151,8 +151,8 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
     })).filter(location => location.items.length > 0);
   }, [allPossibleEntries, searchTerm, locationFilter, categoryFilter, locations]);
   
-  useMemo(() => {
-    if (locationFilter.length === 1 && inventoryByLocation.length > 0) {
+  useEffect(() => {
+    if (locationFilter.length === 1 && inventoryByLocation.some(loc => loc.id === locationFilter[0])) {
       setOpenAccordions(locationFilter);
     } else {
       setOpenAccordions([]);
