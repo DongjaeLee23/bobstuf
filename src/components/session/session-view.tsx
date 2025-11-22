@@ -188,7 +188,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
        <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Active Session</h2>
-          <p className="text-muted-foreground">Adjust quantities below. Changes are saved when the session is finished.</p>
+          <p className="text-muted-foreground hidden md:block">Adjust quantities below. Changes are saved when the session is finished.</p>
         </div>
         <div className="flex gap-2">
             <Button onClick={handleSaveSession}>Finish & Save Session</Button>
@@ -213,7 +213,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
       </div>
        <Card>
         <CardContent className="p-0">
-          <div className="flex flex-col md:flex-row gap-4 justify-between p-6">
+          <div className="flex flex-col md:flex-row gap-4 justify-between p-4 md:p-6">
               <div className="relative flex-1 md:grow-0">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -250,7 +250,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
             >
                 {inventoryByLocation.map((location) => (
                 <AccordionItem value={location.id} key={location.id}>
-                    <AccordionTrigger className="px-6 text-lg font-medium">
+                    <AccordionTrigger className="px-4 md:px-6 text-lg font-medium">
                     <div className="flex items-center gap-3">
                         {location.name}
                         <Badge variant="secondary">{location.items.length} items</Badge>
