@@ -3,7 +3,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { Search } from 'lucide-react';
+import { Search, PlusCircle } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ActionDialogs } from './action-dialogs';
+import { Button } from '../ui/button';
 
 export function InventoryView() {
   const { inventory, items, locations, categories } = useStore();
@@ -39,8 +40,14 @@ export function InventoryView() {
         totals[entry.itemId] = entry.quantity;
       }
     });
+    // Ensure all items have an entry, even if 0
+    items.forEach(item => {
+        if (!(item.id in totals)) {
+            totals[item.id] = 0;
+        }
+    });
     return totals;
-  }, [inventory]);
+  }, [inventory, items]);
 
   const enrichedInventory = useMemo(() => {
     return inventory.map((entry) => {
@@ -68,9 +75,21 @@ export function InventoryView() {
     })).filter(location => location.items.length > 0);
   }, [filteredInventory, locations]);
 
-  const activeLocations = useMemo(() => {
-    return inventoryByLocation.map(l => l.id);
-  }, [inventoryByLocation]);
+  const outOfStockItems = useMemo(() => {
+    return items
+      .filter(item => (itemTotals[item.id] || 0) === 0)
+      .map(item => {
+        const category = categories.find(c => c.id === item.categoryId);
+        return { ...item, category: category ?? { id: 'cat-none', name: 'N/A' } };
+      })
+      .filter(item => {
+        const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesCategory = categoryFilter === 'all' || item.categoryId === categoryFilter;
+        return matchesSearch && matchesCategory;
+      })
+      .sort((a,b) => a.name.localeCompare(b.name));
+  }, [items, itemTotals, categories, searchTerm, categoryFilter]);
+
 
   return (
     <div className="space-y-4">
@@ -109,7 +128,7 @@ export function InventoryView() {
             </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Accordion type="multiple" defaultValue={activeLocations} className="w-full">
+          <Accordion type="multiple" className="w-full" defaultValue={[]}>
             {inventoryByLocation.map((location) => (
               <AccordionItem value={location.id} key={location.id}>
                 <AccordionTrigger className="px-6 text-lg font-medium">
@@ -160,6 +179,43 @@ export function InventoryView() {
                 </AccordionContent>
               </AccordionItem>
             ))}
+             {outOfStockItems.length > 0 && (
+              <AccordionItem value="out-of-stock">
+                <AccordionTrigger className="px-6 text-lg font-medium text-muted-foreground">
+                  <div className="flex items-center gap-3">
+                    Out of Stock Items
+                    <Badge variant="outline">{outOfStockItems.length} items</Badge>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Item Name</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Required</TableHead>
+                        <TableHead className="text-right sr-only">Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {outOfStockItems.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">{item.name}</TableCell>
+                          <TableCell>{item.category.name}</TableCell>
+                          <TableCell className="text-right text-muted-foreground">
+                            {item.minQuantity} - {item.maxQuantity}
+                          </TableCell>
+                           <TableCell className="text-right">
+                             {/* The Add button is part of ActionDialogs, which is in the header */}
+                             {/* A direct button here could open the 'Add' dialog with this item pre-selected */}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </AccordionContent>
+              </AccordionItem>
+            )}
           </Accordion>
         </CardContent>
       </Card>

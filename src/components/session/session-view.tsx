@@ -37,6 +37,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [locationFilter, setLocationFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [openAccordions, setOpenAccordions] = useState<string[]>([]);
 
   const handleQuantityChange = (itemId: string, locationId: string, newQuantity: string) => {
     const quantity = parseInt(newQuantity, 10);
@@ -118,13 +119,14 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
             .sort((a, b) => a.item.name.localeCompare(b.item.name)),
     })).filter(location => location.items.length > 0);
   }, [sessionInventory, searchTerm, locationFilter, categoryFilter, items, locations, initialInventory, categories]);
-
-  const activeLocations = useMemo(() => {
-    if (locationFilter === 'all') {
-      return inventoryByLocation.map(l => l.id);
+  
+  // This effect will automatically open a location if it's the only one selected in the filter
+  useMemo(() => {
+    if (locationFilter !== 'all') {
+      setOpenAccordions([locationFilter]);
     }
-    return [locationFilter];
-  }, [locationFilter, inventoryByLocation]);
+  }, [locationFilter]);
+
 
   return (
     <div className="space-y-4">
@@ -192,7 +194,12 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                 </Select>
               </div>
           </div>
-          <Accordion type="multiple" value={activeLocations} className="w-full">
+          <Accordion 
+            type="multiple" 
+            value={openAccordions} 
+            onValueChange={setOpenAccordions} 
+            className="w-full"
+          >
             {inventoryByLocation.map((location) => (
               <AccordionItem value={location.id} key={location.id}>
                 <AccordionTrigger className="px-6 text-lg font-medium">
