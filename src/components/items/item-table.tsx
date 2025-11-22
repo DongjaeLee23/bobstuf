@@ -229,7 +229,7 @@ export function ItemTable() {
               <p className="text-muted-foreground">All possible items the club can own. Edit items or add new ones.</p>
           </div>
           <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2">
-            <div className="relative flex-1">
+            <div className="relative flex-1 md:flex-initial md:w-64">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     type="search"
@@ -271,8 +271,8 @@ export function ItemTable() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Type</TableHead>
+                  <TableHead className="hidden md:table-cell">Category</TableHead>
+                  <TableHead className="hidden md:table-cell">Type</TableHead>
                   <TableHead className="text-right">Min Qty</TableHead>
                   <TableHead className="text-right">Max Qty</TableHead>
                   <TableHead>
@@ -299,10 +299,10 @@ export function ItemTable() {
                   return (
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.name}</TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <Badge variant="outline">{category?.name ?? 'N/A'}</Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         {item.isConsumable ? <Badge variant="secondary">Consumable</Badge> : 'Standard'}
                       </TableCell>
                       <TableCell className="text-right">{item.minQuantity}</TableCell>

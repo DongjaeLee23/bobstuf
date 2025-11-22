@@ -255,7 +255,7 @@ export function InventoryView() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Item Name</TableHead>
-                          <TableHead>Category</TableHead>
+                          <TableHead className="hidden md:table-cell">Category</TableHead>
                           <TableHead className="text-right">Quantity</TableHead>
                           <TableHead className="text-right">Required</TableHead>
                           <TableHead>Status</TableHead>
@@ -267,7 +267,7 @@ export function InventoryView() {
                           return (
                             <TableRow key={`${entry.item.id}-${entry.locationId}`}>
                               <TableCell className="font-medium">{entry.item.name}</TableCell>
-                              <TableCell>{entry.category.name}</TableCell>
+                              <TableCell className="hidden md:table-cell">{entry.category.name}</TableCell>
                               <TableCell className="text-right">
                                 {entry.quantity}
                                 <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
@@ -305,7 +305,7 @@ export function InventoryView() {
                         <TableHeader>
                             <TableRow>
                             <TableHead>Item Name</TableHead>
-                            <TableHead>Category</TableHead>
+                            <TableHead className="hidden md:table-cell">Category</TableHead>
                             <TableHead className="text-right">Total Qty</TableHead>
                             <TableHead className="text-right">Required Max</TableHead>
                             <TableHead>Status</TableHead>
@@ -315,7 +315,7 @@ export function InventoryView() {
                             {overstockedItems.map((item) => (
                             <TableRow key={item.id}>
                                 <TableCell className="font-medium">{item.name}</TableCell>
-                                <TableCell>{item.category.name}</TableCell>
+                                <TableCell className="hidden md:table-cell">{item.category.name}</TableCell>
                                 <TableCell className="text-right">{itemTotals[item.id]}</TableCell>
                                 <TableCell className="text-right text-muted-foreground">
                                 {item.maxQuantity}
@@ -343,7 +343,7 @@ export function InventoryView() {
                       <TableHeader>
                         <TableRow>
                           <TableHead>Item Name</TableHead>
-                          <TableHead>Category</TableHead>
+                          <TableHead className="hidden md:table-cell">Category</TableHead>
                           <TableHead className="text-right">Required</TableHead>
                           <TableHead>Status</TableHead>
                         </TableRow>
@@ -352,7 +352,7 @@ export function InventoryView() {
                          {outOfStockItems.map((item) => (
                           <TableRow key={item.id}>
                             <TableCell className="font-medium">{item.name}</TableCell>
-                            <TableCell>{item.category.name}</TableCell>
+                            <TableCell className="hidden md:table-cell">{item.category.name}</TableCell>
                             <TableCell className="text-right text-muted-foreground">
                               {item.minQuantity} - {item.maxQuantity}
                             </TableCell>

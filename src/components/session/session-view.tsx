@@ -261,7 +261,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                         <TableHeader>
                         <TableRow>
                             <TableHead>Item Name</TableHead>
-                            <TableHead>Category</TableHead>
+                            <TableHead className="hidden md:table-cell">Category</TableHead>
                             <TableHead className="w-[120px] text-right">Current Qty</TableHead>
                             <TableHead className="w-[150px] text-right">New Qty</TableHead>
                         </TableRow>
@@ -270,7 +270,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                         {location.items.map((entry) => (
                             <TableRow key={entry.item.id}>
                             <TableCell className="font-medium">{entry.item.name}</TableCell>
-                            <TableCell>{entry.category?.name}</TableCell>
+                            <TableCell className="hidden md:table-cell">{entry.category?.name}</TableCell>
                             <TableCell className="text-right">{entry.initialQuantity}</TableCell>
                             <TableCell className="text-right">
                                 <Input 
@@ -315,5 +315,3 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
     </div>
   );
 }
-
-    
