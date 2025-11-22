@@ -177,7 +177,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
           distance: levenshteinDistance(sortedSearchTerm, sortedItemName),
         };
       })
-      .filter(item => item.distance > 0 && item.distance <= Math.floor(sortedSearchTerm.length / 2.5)) 
+      .filter(item => item.distance > 0 && item.distance <= 2 + Math.floor(sortedSearchTerm.length / 4))
       .sort((a, b) => a.distance - b.distance)
       .slice(0, 3); // Show top 3 suggestions
   }, [items, searchTerm, hasResults]);
