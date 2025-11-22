@@ -214,7 +214,7 @@ export function ActionDialogs() {
     }
     
     const newInventory = inventory.map(entry => {
-        if (entry.itemId === itemId && entry.locationId === locationId) {
+        if (entry.itemId === itemId && e.locationId === locationId) {
             return { ...entry, quantity: entry.quantity - quantity };
         }
         return entry;
@@ -256,7 +256,7 @@ export function ActionDialogs() {
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add Equipment</span>
             </Button>
           </ResponsiveDialogTrigger>
-          <ResponsiveDialogContent>
+          <ResponsiveDialogContent className="max-h-[90svh] overflow-y-auto">
             <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>Add New Equipment</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>Add new stock of an existing item to a location.</ResponsiveDialogDescription>
@@ -342,7 +342,7 @@ export function ActionDialogs() {
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Move</span>
             </Button>
           </ResponsiveDialogTrigger>
-          <ResponsiveDialogContent>
+          <ResponsiveDialogContent className="max-h-[90svh] overflow-y-auto">
             <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>Move Equipment</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>Move items between two locations. Multi-item movement is supported in one action.</ResponsiveDialogDescription>
@@ -434,7 +434,7 @@ export function ActionDialogs() {
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Discard</span>
             </Button>
           </ResponsiveDialogTrigger>
-          <ResponsiveDialogContent>
+          <ResponsiveDialogContent className="max-h-[90svh] overflow-y-auto">
             <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>Discard Equipment</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>Permanently remove items from inventory (e.g., broken or lost).</ResponsiveDialogDescription>
@@ -457,7 +457,11 @@ export function ActionDialogs() {
                           emptyText="No items found."
                         />
                       </FormControl>
-                      {!isMobile && (
+                       {isMobile ? (
+                        <FormDescription>
+                          Type to search and tap the desired item to select.
+                        </FormDescription>
+                      ) : (
                         <FormDescription>
                           Use ↑ and ↓ to navigate, and ↩ to select.
                         </FormDescription>

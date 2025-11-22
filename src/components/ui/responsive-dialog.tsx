@@ -56,19 +56,19 @@ const ResponsiveDialogClose = ({ ...props }: React.ComponentProps<typeof NestedD
     return null;
 };
 
-const ResponsiveDialogContent = ({ children, ...props }: React.ComponentProps<typeof DialogContent>) => {
+const ResponsiveDialogContent = ({ children, className, ...props }: React.ComponentProps<typeof DialogContent>) => {
   const isMobile = useIsMobile();
   
   if (isMobile) {
     return (
-        <NestedDrawerContent {...props}>
-            <div className="px-4">{children}</div>
+        <NestedDrawerContent className={className} {...props}>
+            <div className="p-4 overflow-y-auto">{children}</div>
         </NestedDrawerContent>
     );
   }
 
   return (
-    <DialogContent {...props}>
+    <DialogContent className={className} {...props}>
        <div>{children}</div>
     </DialogContent>
   );
