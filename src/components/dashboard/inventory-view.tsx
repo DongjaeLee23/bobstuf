@@ -1,15 +1,9 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { useStore } from '@/lib/store';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -31,7 +25,7 @@ import {
 import { ActionDialogs } from './action-dialogs';
 
 export function InventoryView() {
-  const { inventory, onInventoryChange, items, locations, categories } = useStore();
+  const { inventory, items, locations, categories } = useStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
@@ -110,58 +104,56 @@ export function InventoryView() {
             </div>
         </CardHeader>
         <CardContent>
-          <Accordion type="multiple" defaultValue={locations.map(l => l.id)} className="w-full">
-            {inventoryByLocation.map((location) => (
-              <AccordionItem value={location.id} key={location.id}>
-                <AccordionTrigger className="text-lg font-medium">
-                  <div className="flex items-center gap-3">
-                    {location.name}
-                    <Badge variant="secondary">{location.items.length} items</Badge>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Item Name</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead className="text-right">Quantity</TableHead>
-                        <TableHead className="text-right">Required</TableHead>
-                        <TableHead>Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {location.items.map((entry) => {
-                        const totalQuantity = itemTotals[entry.item.id] || 0;
-                        return (
-                        <TableRow key={entry.item.id + entry.location.id}>
-                          <TableCell className="font-medium">{entry.item.name}</TableCell>
-                          <TableCell>{entry.category.name}</TableCell>
-                          <TableCell className="text-right">
-                            {entry.quantity}
-                            <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
-                          </TableCell>
-                          <TableCell className="text-right text-muted-foreground">
-                            {entry.item.minQuantity} - {entry.item.maxQuantity}
-                          </TableCell>
-                          <TableCell>
-                            {totalQuantity < entry.item.minQuantity ? (
-                              <Badge variant="destructive">Low Stock</Badge>
-                            ) : totalQuantity > entry.item.maxQuantity ? (
-                              <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
-                            ) : (
-                              <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Item Name</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead className="text-right">Quantity</TableHead>
+                <TableHead className="text-right">Required</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {inventoryByLocation.map((location) => (
+                <React.Fragment key={location.id}>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    <TableCell colSpan={5} className="font-bold text-lg">
+                      <div className="flex items-center gap-3">
+                        {location.name}
+                        <Badge variant="secondary">{location.items.length} items</Badge>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  {location.items.map((entry) => {
+                    const totalQuantity = itemTotals[entry.item.id] || 0;
+                    return (
+                    <TableRow key={entry.item.id + entry.location.id}>
+                      <TableCell className="font-medium">{entry.item.name}</TableCell>
+                      <TableCell>{entry.category.name}</TableCell>
+                      <TableCell className="text-right">
+                        {entry.quantity}
+                        <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
+                      </TableCell>
+                      <TableCell className="text-right text-muted-foreground">
+                        {entry.item.minQuantity} - {entry.item.maxQuantity}
+                      </TableCell>
+                      <TableCell>
+                        {totalQuantity < entry.item.minQuantity ? (
+                          <Badge variant="destructive">Low Stock</Badge>
+                        ) : totalQuantity > entry.item.maxQuantity ? (
+                          <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
+                        ) : (
+                          <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>
