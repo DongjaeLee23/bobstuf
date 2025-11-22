@@ -92,6 +92,8 @@ const levenshteinDistance = (a: string, b: string): number => {
   return matrix[b.length][a.length];
 };
 
+const getSortedString = (s: string) => s.toLowerCase().split(/\s+/).sort().join(' ');
+
 
 export function ItemTable() {
   const { items, setItems, categories, addLog, inventory, onInventoryChange } = useStore();
@@ -200,14 +202,19 @@ export function ItemTable() {
     if (searchTerm.length < 3 || filteredItems.length > 0) {
       return [];
     }
-
+  
+    const sortedSearchTerm = getSortedString(searchTerm);
+  
     // Suggest items with a small Levenshtein distance
     return items
-      .map(item => ({
-        ...item,
-        distance: levenshteinDistance(searchTerm.toLowerCase(), item.name.toLowerCase()),
-      }))
-      .filter(item => item.distance > 0 && item.distance <= 3) // Threshold of 3 edits
+      .map(item => {
+        const sortedItemName = getSortedString(item.name);
+        return {
+          ...item,
+          distance: levenshteinDistance(sortedSearchTerm, sortedItemName),
+        };
+      })
+      .filter(item => item.distance > 0 && item.distance <= Math.floor(sortedSearchTerm.length / 3)) // Flexible threshold
       .sort((a, b) => a.distance - b.distance)
       .slice(0, 3); // Show top 3 suggestions
   }, [items, searchTerm, filteredItems]);
