@@ -23,6 +23,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from '@/hooks/use-toast';
 import { Combobox } from '../ui/combobox';
 import { useStore } from '@/lib/store';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { FormDescription } from '../ui/form';
 
 const moveSchema = z.object({
   itemId: z.string().min(1, 'Please select an item.'),
@@ -51,6 +53,7 @@ export function ActionDialogs() {
   const [isMoveOpen, setMoveOpen] = useState(false);
   const [isAddOpen, setAddOpen] = useState(false);
   const [isDiscardOpen, setDiscardOpen] = useState(false);
+  const isMobile = useIsMobile();
   
   const moveForm = useForm<z.infer<typeof moveSchema>>({
     resolver: zodResolver(moveSchema),
@@ -238,6 +241,11 @@ export function ActionDialogs() {
                         emptyText="No items found."
                       />
                     </FormControl>
+                    {!isMobile && (
+                      <FormDescription>
+                        Use ↑ and ↓ to navigate, and ↩ to select.
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -317,6 +325,11 @@ export function ActionDialogs() {
                         emptyText="No items found."
                       />
                     </FormControl>
+                    {!isMobile && (
+                      <FormDescription>
+                        Use ↑ and ↓ to navigate, and ↩ to select.
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -402,6 +415,11 @@ export function ActionDialogs() {
                         emptyText="No items found."
                       />
                     </FormControl>
+                    {!isMobile && (
+                      <FormDescription>
+                        Use ↑ and ↓ to navigate, and ↩ to select.
+                      </FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -443,3 +461,5 @@ export function ActionDialogs() {
     </div>
   );
 }
+
+    
