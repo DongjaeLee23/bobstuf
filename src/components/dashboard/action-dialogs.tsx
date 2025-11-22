@@ -20,14 +20,16 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
-
-import { items, locations } from '@/lib/mock-data';
+import type { Item, Location, InventoryEntry } from '@/lib/definitions';
 
 const moveSchema = z.object({
   itemId: z.string().min(1, 'Please select an item.'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1.'),
   fromLocationId: z.string().min(1, 'Please select an origin.'),
   toLocationId: z.string().min(1, 'Please select a destination.'),
+}).refine(data => data.fromLocationId !== data.toLocationId, {
+    message: "Origin and destination can't be the same.",
+    path: ['toLocationId'],
 });
 
 const addSchema = z.object({
@@ -39,9 +41,17 @@ const addSchema = z.object({
 const discardSchema = z.object({
   itemId: z.string().min(1, 'Please select an item.'),
   quantity: z.coerce.number().min(1, 'Quantity must be at least 1.'),
+  locationId: z.string().min(1, 'Please select a location.'),
 });
 
-export function ActionDialogs() {
+type ActionDialogsProps = {
+  items: Item[];
+  locations: Location[];
+  inventory: InventoryEntry[];
+  onInventoryChange: (newInventory: InventoryEntry[]) => void;
+};
+
+export function ActionDialogs({ items, locations, inventory, onInventoryChange }: ActionDialogsProps) {
   const [isMoveOpen, setMoveOpen] = useState(false);
   const [isAddOpen, setAddOpen] = useState(false);
   const [isDiscardOpen, setDiscardOpen] = useState(false);
@@ -50,7 +60,7 @@ export function ActionDialogs() {
     resolver: zodResolver(moveSchema),
     defaultValues: {
       itemId: '',
-      quantity: 0,
+      quantity: 1,
       fromLocationId: '',
       toLocationId: '',
     },
@@ -60,7 +70,7 @@ export function ActionDialogs() {
     resolver: zodResolver(addSchema),
     defaultValues: {
       itemId: '',
-      quantity: 0,
+      quantity: 1,
       destinationId: '',
     },
   });
@@ -69,22 +79,27 @@ export function ActionDialogs() {
     resolver: zodResolver(discardSchema),
     defaultValues: {
       itemId: '',
-      quantity: 0,
+      quantity: 1,
+      locationId: ''
     },
   });
 
-  function onMoveSubmit(values: z.infer<typeof moveSchema>) {
-    console.log(values);
-    toast({
-      title: 'Success!',
-      description: 'Equipment has been moved.',
-    });
-    moveForm.reset();
-    setMoveOpen(false);
-  }
-
   function onAddSubmit(values: z.infer<typeof addSchema>) {
-    console.log(values);
+    const { itemId, quantity, destinationId } = values;
+    let updated = false;
+    const newInventory = inventory.map(entry => {
+        if (entry.itemId === itemId && entry.locationId === destinationId) {
+            updated = true;
+            return { ...entry, quantity: entry.quantity + quantity };
+        }
+        return entry;
+    });
+
+    if (!updated) {
+        newInventory.push({ itemId, locationId: destinationId, quantity });
+    }
+
+    onInventoryChange(newInventory);
     toast({
       title: 'Success!',
       description: 'New equipment has been added.',
@@ -93,8 +108,58 @@ export function ActionDialogs() {
     setAddOpen(false);
   }
 
+  function onMoveSubmit(values: z.infer<typeof moveSchema>) {
+    const { itemId, quantity, fromLocationId, toLocationId } = values;
+    
+    const fromEntry = inventory.find(e => e.itemId === itemId && e.locationId === fromLocationId);
+
+    if (!fromEntry || fromEntry.quantity < quantity) {
+        moveForm.setError('quantity', { message: 'Not enough stock at origin.'});
+        return;
+    }
+
+    const newInventory = [...inventory];
+    
+    // Decrease from origin
+    const fromIndex = newInventory.findIndex(e => e.itemId === itemId && e.locationId === fromLocationId);
+    newInventory[fromIndex] = { ...newInventory[fromIndex], quantity: newInventory[fromIndex].quantity - quantity };
+
+    // Increase at destination
+    const toIndex = newInventory.findIndex(e => e.itemId === itemId && e.locationId === toLocationId);
+    if (toIndex > -1) {
+        newInventory[toIndex] = { ...newInventory[toIndex], quantity: newInventory[toIndex].quantity + quantity };
+    } else {
+        newInventory.push({ itemId, locationId: toLocationId, quantity });
+    }
+
+    onInventoryChange(newInventory.filter(e => e.quantity > 0));
+
+    toast({
+      title: 'Success!',
+      description: 'Equipment has been moved.',
+    });
+    moveForm.reset();
+    setMoveOpen(false);
+  }
+
   function onDiscardSubmit(values: z.infer<typeof discardSchema>) {
-    console.log(values);
+    const { itemId, quantity, locationId } = values;
+    const fromEntry = inventory.find(e => e.itemId === itemId && e.locationId === locationId);
+
+    if (!fromEntry || fromEntry.quantity < quantity) {
+        discardForm.setError('quantity', { message: 'Not enough stock to discard.'});
+        return;
+    }
+    
+    const newInventory = inventory.map(entry => {
+        if (entry.itemId === itemId && entry.locationId === locationId) {
+            return { ...entry, quantity: entry.quantity - quantity };
+        }
+        return entry;
+    }).filter(e => e.quantity > 0);
+
+    onInventoryChange(newInventory);
+
     toast({
       title: 'Success!',
       description: 'Equipment has been discarded.',
@@ -106,7 +171,6 @@ export function ActionDialogs() {
 
   return (
     <div className="flex items-center gap-2">
-      {/* Add Equipment Dialog */}
       <Dialog open={isAddOpen} onOpenChange={setAddOpen}>
         <DialogTrigger asChild>
           <Button size="sm" className="h-8 gap-1">
@@ -190,7 +254,6 @@ export function ActionDialogs() {
         </DialogContent>
       </Dialog>
       
-      {/* Move Equipment Dialog */}
       <Dialog open={isMoveOpen} onOpenChange={setMoveOpen}>
         <DialogTrigger asChild>
           <Button size="sm" variant="outline" className="h-8 gap-1">
@@ -278,7 +341,6 @@ export function ActionDialogs() {
         </DialogContent>
       </Dialog>
 
-      {/* Discard Equipment Dialog */}
       <Dialog open={isDiscardOpen} onOpenChange={setDiscardOpen}>
         <DialogTrigger asChild>
           <Button size="sm" variant="destructive" className="h-8 gap-1">
@@ -305,6 +367,20 @@ export function ActionDialogs() {
                     </Select>
                     <FormMessage />
                   </FormItem>
+                )}
+              />
+              <FormField
+                control={discardForm.control}
+                name="locationId"
+                render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Location</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
+                        <SelectContent>{locations.map(loc => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
                 )}
               />
                <FormField

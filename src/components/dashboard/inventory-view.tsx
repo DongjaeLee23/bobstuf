@@ -9,7 +9,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -26,24 +26,23 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import type { EnrichedInventoryEntry } from '@/lib/definitions';
-import { inventory, items, locations, categories } from '@/lib/mock-data';
+import type { EnrichedInventoryEntry, InventoryEntry } from '@/lib/definitions';
+import { inventory as mockInventory, items, locations, categories } from '@/lib/mock-data';
 import { ActionDialogs } from './action-dialogs';
 
-function getEnrichedInventory(): EnrichedInventoryEntry[] {
-  return inventory.map((entry) => {
-    const item = items.find((i) => i.id === entry.itemId)!;
-    const location = locations.find((l) => l.id === entry.locationId)!;
-    const category = categories.find((c) => c.id === item.categoryId)!;
-    return { ...entry, item, location, category };
-  });
-}
-
 export function InventoryView() {
+  const [inventory, setInventory] = useState<InventoryEntry[]>(mockInventory);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
-  const enrichedInventory = useMemo(() => getEnrichedInventory(), []);
+  const enrichedInventory = useMemo(() => {
+    return inventory.map((entry) => {
+      const item = items.find((i) => i.id === entry.itemId)!;
+      const location = locations.find((l) => l.id === entry.locationId)!;
+      const category = categories.find((c) => c.id === item.categoryId)!;
+      return { ...entry, item, location, category };
+    });
+  }, [inventory]);
 
   const filteredInventory = useMemo(() => {
     return enrichedInventory.filter((entry) => {
@@ -67,7 +66,7 @@ export function InventoryView() {
           <h2 className="text-3xl font-bold tracking-tight">Inventory</h2>
           <p className="text-muted-foreground">An overview of all equipment managed by the club.</p>
         </div>
-        <ActionDialogs />
+        <ActionDialogs items={items} locations={locations} inventory={inventory} onInventoryChange={setInventory} />
       </div>
 
       <Card>
@@ -119,7 +118,7 @@ export function InventoryView() {
                     </TableHeader>
                     <TableBody>
                       {location.items.map((entry) => (
-                        <TableRow key={entry.item.id}>
+                        <TableRow key={entry.item.id + entry.location.id}>
                           <TableCell className="font-medium">{entry.item.name}</TableCell>
                           <TableCell>{entry.category.name}</TableCell>
                           <TableCell className="text-right">{entry.quantity}</TableCell>
