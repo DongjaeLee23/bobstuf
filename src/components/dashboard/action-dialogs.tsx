@@ -26,6 +26,7 @@ import { useStore } from '@/lib/store';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { FormDescription } from '../ui/form';
 import { NestedDrawerRoot } from '../ui/nested-drawer';
+import { MobileCombobox } from '../ui/mobile-combobox';
 
 const moveSchema = z.object({
   itemId: z.string().min(1, 'Please select an item.'),
@@ -214,7 +215,7 @@ export function ActionDialogs() {
     }
     
     const newInventory = inventory.map(entry => {
-        if (entry.itemId === itemId && e.locationId === locationId) {
+        if (entry.itemId === itemId && entry.locationId === locationId) {
             return { ...entry, quantity: entry.quantity - quantity };
         }
         return entry;
@@ -246,6 +247,8 @@ export function ActionDialogs() {
   const locationOptions = locations.map(loc => ({ value: loc.id, label: loc.name }));
   const originLocationOptions = originLocations.map(loc => ({ value: loc.id, label: loc.name }));
 
+  const ItemCombobox = isMobile ? MobileCombobox : Combobox;
+
   return (
     <div className="flex items-center gap-2">
       <ActionDialogWrapper open={isAddOpen} onOpenChange={setAddOpen}>
@@ -256,7 +259,7 @@ export function ActionDialogs() {
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Add Equipment</span>
             </Button>
           </ResponsiveDialogTrigger>
-          <ResponsiveDialogContent className="max-h-[90svh] overflow-y-auto">
+          <ResponsiveDialogContent>
             <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>Add New Equipment</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>Add new stock of an existing item to a location.</ResponsiveDialogDescription>
@@ -270,7 +273,7 @@ export function ActionDialogs() {
                     <FormItem>
                       <FormLabel>Item</FormLabel>
                       <FormControl>
-                        <Combobox
+                        <ItemCombobox
                           options={itemOptions}
                           value={field.value}
                           onChange={field.onChange}
@@ -342,7 +345,7 @@ export function ActionDialogs() {
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Move</span>
             </Button>
           </ResponsiveDialogTrigger>
-          <ResponsiveDialogContent className="max-h-[90svh] overflow-y-auto">
+          <ResponsiveDialogContent>
             <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>Move Equipment</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>Move items between two locations. Multi-item movement is supported in one action.</ResponsiveDialogDescription>
@@ -356,7 +359,7 @@ export function ActionDialogs() {
                     <FormItem>
                       <FormLabel>Item</FormLabel>
                       <FormControl>
-                        <Combobox
+                        <ItemCombobox
                           options={itemOptions}
                           value={field.value}
                           onChange={field.onChange}
@@ -374,7 +377,7 @@ export function ActionDialogs() {
                     </FormItem>
                   )}
                 />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField
                     control={moveForm.control}
                     name="fromLocationId"
@@ -434,7 +437,7 @@ export function ActionDialogs() {
               <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Discard</span>
             </Button>
           </ResponsiveDialogTrigger>
-          <ResponsiveDialogContent className="max-h-[90svh] overflow-y-auto">
+          <ResponsiveDialogContent>
             <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>Discard Equipment</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>Permanently remove items from inventory (e.g., broken or lost).</ResponsiveDialogDescription>
@@ -448,7 +451,7 @@ export function ActionDialogs() {
                     <FormItem>
                       <FormLabel>Item</FormLabel>
                       <FormControl>
-                        <Combobox
+                        <ItemCombobox
                           options={itemOptions}
                           value={field.value}
                           onChange={field.onChange}

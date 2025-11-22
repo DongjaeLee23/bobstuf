@@ -32,9 +32,6 @@ const ResponsiveDialog = ({ open, onOpenChange, ...props }: ResponsiveDialogProp
   const isMobile = useIsMobile();
 
   if (isMobile) {
-    // For mobile, we might need to wrap with NestedDrawerRoot if we have nested drawers
-    // but for a simple dialog-as-drawer, regular Drawer is fine.
-    // If nesting is needed, this implementation will change.
     return <NestedDrawer open={open} onOpenChange={onOpenChange} {...props} />;
   }
   
@@ -61,15 +58,15 @@ const ResponsiveDialogContent = ({ children, className, ...props }: React.Compon
   
   if (isMobile) {
     return (
-        <NestedDrawerContent className={className} {...props}>
-            <div className="p-4 overflow-y-auto">{children}</div>
+        <NestedDrawerContent className={cn("p-4", className)} {...props}>
+            <div className="overflow-y-auto">{children}</div>
         </NestedDrawerContent>
     );
   }
 
   return (
     <DialogContent className={className} {...props}>
-       <div>{children}</div>
+       <div className="max-h-[80svh] overflow-y-auto p-1">{children}</div>
     </DialogContent>
   );
 };
