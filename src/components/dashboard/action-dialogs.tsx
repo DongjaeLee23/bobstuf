@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import type { Item, Location, InventoryEntry } from '@/lib/definitions';
+import { Combobox } from '../ui/combobox';
 
 const moveSchema = z.object({
   itemId: z.string().min(1, 'Please select an item.'),
@@ -169,6 +170,8 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
     setDiscardOpen(false);
   }
 
+  const itemOptions = items.map(item => ({ value: item.id, label: item.name }));
+
   return (
     <div className="flex items-center gap-2">
       <Dialog open={isAddOpen} onOpenChange={setAddOpen}>
@@ -191,20 +194,16 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Item</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select an item to add" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {items.map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <Combobox
+                        options={itemOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select an item to add"
+                        searchPlaceholder="Search items..."
+                        emptyText="No items found."
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -274,18 +273,16 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Item</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select an item" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {items.map((item) => (
-                          <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                     <FormControl>
+                      <Combobox
+                        options={itemOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select an item to move"
+                        searchPlaceholder="Search items..."
+                        emptyText="No items found."
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -361,10 +358,16 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Item</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl><SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger></FormControl>
-                      <SelectContent>{items.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
-                    </Select>
+                     <FormControl>
+                      <Combobox
+                        options={itemOptions}
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select an item to discard"
+                        searchPlaceholder="Search items..."
+                        emptyText="No items found."
+                      />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -375,7 +378,7 @@ export function ActionDialogs({ items, locations, inventory, onInventoryChange }
                 render={({ field }) => (
                     <FormItem>
                       <FormLabel>Location</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValuechange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
                         <SelectContent>{locations.map(loc => <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>)}</SelectContent>
                       </Select>
