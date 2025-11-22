@@ -25,6 +25,40 @@ type SessionViewProps = {
     onFinishSession: () => void;
 };
 
+// Levenshtein distance function to find similar strings
+const levenshteinDistance = (a: string, b: string): number => {
+    if (a.length === 0) return b.length;
+    if (b.length === 0) return a.length;
+  
+    const matrix = [];
+  
+    for (let i = 0; i <= b.length; i++) {
+      matrix[i] = [i];
+    }
+  
+    for (let j = 0; j <= a.length; j++) {
+      matrix[0][j] = j;
+    }
+  
+    for (let i = 1; i <= b.length; i++) {
+      for (let j = 1; j <= a.length; j++) {
+        if (b.charAt(i - 1) === a.charAt(j - 1)) {
+          matrix[i][j] = matrix[i - 1][j - 1];
+        } else {
+          matrix[i][j] = Math.min(
+            matrix[i - 1][j - 1] + 1, // substitution
+            matrix[i][j - 1] + 1,     // insertion
+            matrix[i - 1][j] + 1      // deletion
+          );
+        }
+      }
+    }
+  
+    return matrix[b.length][a.length];
+};
+  
+const getSortedString = (s: string) => s.toLowerCase().split(/\s+/).sort().join(' ');
+
 export function SessionView({ onFinishSession }: SessionViewProps) {
   const { inventory: initialInventory, onInventoryChange, items, locations, categories, addLog } = useStore();
   const [sessionInventory, setSessionInventory] = useState<InventoryEntry[]>(() => JSON.parse(JSON.stringify(initialInventory)));
@@ -77,29 +111,32 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
     onFinishSession();
   }
 
+  const allPossibleEntries = useMemo(() => {
+    return items.flatMap(item => {
+        const locationEntries = locations.map(location => {
+          const sessionEntry = sessionInventory.find(e => e.itemId === item.id && e.locationId === location.id);
+          const initialEntry = initialInventory.find(e => e.itemId === item.id && e.locationId === location.id);
+  
+          const category = categories.find(c => c.id === item.categoryId);
+          
+          return {
+            itemId: item.id,
+            locationId: location.id,
+            quantity: sessionEntry?.quantity ?? initialEntry?.quantity ?? 0,
+            initialQuantity: initialEntry?.quantity ?? 0,
+            item,
+            location,
+            category: category ?? {id: 'cat-none', name: 'N/A'}
+          };
+        });
+        return locationEntries;
+      }).filter(entry => entry.quantity > 0 || entry.initialQuantity > 0);
+  }, [items, locations, categories, sessionInventory, initialInventory]);
+
+
   const inventoryByLocation = useMemo(() => {
-    const enriched = items.flatMap(item => {
-      const locationEntries = locations.map(location => {
-        const sessionEntry = sessionInventory.find(e => e.itemId === item.id && e.locationId === location.id);
-        const initialEntry = initialInventory.find(e => e.itemId === item.id && e.locationId === location.id);
-
-        const category = categories.find(c => c.id === item.categoryId);
-        
-        return {
-          itemId: item.id,
-          locationId: location.id,
-          quantity: sessionEntry?.quantity ?? initialEntry?.quantity ?? 0,
-          initialQuantity: initialEntry?.quantity ?? 0,
-          item,
-          location,
-          category: category ?? {id: 'cat-none', name: 'N/A'}
-        };
-      });
-      return locationEntries;
-    }).filter(entry => entry.quantity > 0 || entry.initialQuantity > 0);
-
-    const filtered = enriched
-        .filter(entry => entry.item.name.toLowerCase().includes(searchTerm.toLowerCase()))
+    const filtered = allPossibleEntries
+        .filter(entry => searchTerm === '' || entry.item.name.toLowerCase().includes(searchTerm.toLowerCase()))
         .filter(entry => categoryFilter.length === 0 || categoryFilter.includes(entry.item.categoryId));
 
     const locationsToDisplay = locationFilter.length === 0
@@ -112,15 +149,38 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
             .filter(item => item.locationId === location.id)
             .sort((a, b) => a.item.name.localeCompare(b.item.name)),
     })).filter(location => location.items.length > 0);
-  }, [sessionInventory, searchTerm, locationFilter, categoryFilter, items, locations, initialInventory, categories]);
+  }, [allPossibleEntries, searchTerm, locationFilter, categoryFilter, locations]);
   
   useMemo(() => {
-    if (locationFilter.length === 1) {
+    if (locationFilter.length === 1 && inventoryByLocation.length > 0) {
       setOpenAccordions(locationFilter);
     } else {
       setOpenAccordions([]);
     }
-  }, [locationFilter]);
+  }, [locationFilter, inventoryByLocation]);
+
+  const hasResults = inventoryByLocation.length > 0;
+
+  const suggestedItems = useMemo(() => {
+    if (searchTerm.length < 3 || hasResults) {
+      return [];
+    }
+  
+    const sortedSearchTerm = getSortedString(searchTerm);
+  
+    // Suggest items with a small Levenshtein distance
+    return items
+      .map(item => {
+        const sortedItemName = getSortedString(item.name);
+        return {
+          ...item,
+          distance: levenshteinDistance(sortedSearchTerm, sortedItemName),
+        };
+      })
+      .filter(item => item.distance > 0 && item.distance <= Math.floor(sortedSearchTerm.length / 2.5)) 
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 3); // Show top 3 suggestions
+  }, [items, searchTerm, hasResults]);
 
 
   return (
@@ -181,54 +241,79 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                 />
               </div>
           </div>
-          <Accordion 
-            type="multiple" 
-            value={openAccordions} 
-            onValueChange={setOpenAccordions} 
-            className="w-full"
-          >
-            {inventoryByLocation.map((location) => (
-              <AccordionItem value={location.id} key={location.id}>
-                <AccordionTrigger className="px-6 text-lg font-medium">
-                  <div className="flex items-center gap-3">
-                    {location.name}
-                    <Badge variant="secondary">{location.items.length} items</Badge>
-                  </div>
-                </AccordionTrigger>
-                <AccordionContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Item Name</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead className="w-[120px] text-right">Current Qty</TableHead>
-                        <TableHead className="w-[150px] text-right">New Qty</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {location.items.map((entry) => (
-                        <TableRow key={entry.item.id}>
-                          <TableCell className="font-medium">{entry.item.name}</TableCell>
-                          <TableCell>{entry.category?.name}</TableCell>
-                          <TableCell className="text-right">{entry.initialQuantity}</TableCell>
-                          <TableCell className="text-right">
-                            <Input 
-                                type="number" 
-                                className="w-24 ml-auto text-right"
-                                value={entry.quantity}
-                                onChange={(e) => handleQuantityChange(entry.itemId, entry.locationId, e.target.value)}
-                            />
-                          </TableCell>
+          {hasResults ? (
+            <Accordion 
+                type="multiple" 
+                value={openAccordions} 
+                onValueChange={setOpenAccordions} 
+                className="w-full"
+            >
+                {inventoryByLocation.map((location) => (
+                <AccordionItem value={location.id} key={location.id}>
+                    <AccordionTrigger className="px-6 text-lg font-medium">
+                    <div className="flex items-center gap-3">
+                        {location.name}
+                        <Badge variant="secondary">{location.items.length} items</Badge>
+                    </div>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                    <Table>
+                        <TableHeader>
+                        <TableRow>
+                            <TableHead>Item Name</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead className="w-[120px] text-right">Current Qty</TableHead>
+                            <TableHead className="w-[150px] text-right">New Qty</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+                        </TableHeader>
+                        <TableBody>
+                        {location.items.map((entry) => (
+                            <TableRow key={entry.item.id}>
+                            <TableCell className="font-medium">{entry.item.name}</TableCell>
+                            <TableCell>{entry.category?.name}</TableCell>
+                            <TableCell className="text-right">{entry.initialQuantity}</TableCell>
+                            <TableCell className="text-right">
+                                <Input 
+                                    type="number" 
+                                    className="w-24 ml-auto text-right"
+                                    value={entry.quantity}
+                                    onChange={(e) => handleQuantityChange(entry.itemId, entry.locationId, e.target.value)}
+                                />
+                            </TableCell>
+                            </TableRow>
+                        ))}
+                        </TableBody>
+                    </Table>
+                    </AccordionContent>
+                </AccordionItem>
+                ))}
+            </Accordion>
+            ) : (
+                <div className="text-center py-10">
+                    <p className="text-muted-foreground">No items found matching your search.</p>
+                    {suggestedItems.length > 0 && (
+                    <div className="mt-4">
+                        <p className="font-medium">Did you mean:</p>
+                        <div className="flex justify-center gap-2 mt-2">
+                        {suggestedItems.map(item => (
+                            <Button
+                            key={item.id}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSearchTerm(item.name)}
+                            >
+                            {item.name}
+                            </Button>
+                        ))}
+                        </div>
+                    </div>
+                    )}
+                </div>
+            )}
         </CardContent>
       </Card>
     </div>
   );
 }
+
+    
