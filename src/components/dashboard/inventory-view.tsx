@@ -113,6 +113,21 @@ export function InventoryView() {
     })).filter(location => location.items.length > 0);
   }, [filteredInventory, locations, locationFilter]);
 
+  const overstockedItems = useMemo(() => {
+    return items
+      .filter(item => (itemTotals[item.id] || 0) > item.maxQuantity && item.maxQuantity > 0)
+      .map(item => {
+        const category = categories.find(c => c.id === item.categoryId);
+        return { ...item, category: category ?? { id: 'cat-none', name: 'N/A' } };
+      })
+      .filter(item => {
+        const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesCategory = categoryFilter.length === 0 || categoryFilter.includes(item.categoryId);
+        return matchesSearch && matchesCategory && (locationFilter.length === 0);
+      })
+      .sort((a,b) => a.name.localeCompare(b.name));
+  }, [items, itemTotals, categories, searchTerm, categoryFilter, locationFilter]);
+
   const outOfStockItems = useMemo(() => {
     return items
       .filter(item => (itemTotals[item.id] || 0) === 0)
@@ -136,7 +151,7 @@ export function InventoryView() {
     }
   }, [locationFilter, inventoryByLocation]);
 
-  const hasResults = inventoryByLocation.length > 0 || outOfStockItems.length > 0;
+  const hasResults = inventoryByLocation.length > 0 || outOfStockItems.length > 0 || overstockedItems.length > 0;
 
   const suggestedItems = useMemo(() => {
     if (searchTerm.length < 3 || hasResults) {
@@ -258,6 +273,44 @@ export function InventoryView() {
                   </AccordionContent>
                 </AccordionItem>
               ))}
+              {overstockedItems.length > 0 && (
+                 <AccordionItem value="overstocked">
+                    <AccordionTrigger className="px-6 text-lg font-medium">
+                        <div className="flex items-center gap-3">
+                        Overstocked Items
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-800">{overstockedItems.length} items</Badge>
+                        </div>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                        <Table>
+                        <TableHeader>
+                            <TableRow>
+                            <TableHead>Item Name</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead className="text-right">Total Qty</TableHead>
+                            <TableHead className="text-right">Required Max</TableHead>
+                            <TableHead>Status</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {overstockedItems.map((item) => (
+                            <TableRow key={item.id}>
+                                <TableCell className="font-medium">{item.name}</TableCell>
+                                <TableCell>{item.category.name}</TableCell>
+                                <TableCell className="text-right">{itemTotals[item.id]}</TableCell>
+                                <TableCell className="text-right text-muted-foreground">
+                                {item.maxQuantity}
+                                </TableCell>
+                                <TableCell>
+                                <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
+                                </TableCell>
+                            </TableRow>
+                            ))}
+                        </TableBody>
+                        </Table>
+                    </AccordionContent>
+                </AccordionItem>
+              )}
               {outOfStockItems.length > 0 && (
                 <AccordionItem value="out-of-stock">
                   <AccordionTrigger className="px-6 text-lg font-medium">
@@ -322,5 +375,3 @@ export function InventoryView() {
     </div>
   );
 }
-
-    
