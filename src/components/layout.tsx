@@ -1,6 +1,7 @@
+
 import Link from 'next/link';
 import { PanelLeft, Home, Package, FolderKanban, ClipboardList, History, Download } from 'lucide-react';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Sidebar } from '@/components/sidebar';
 import { Logo } from './logo';
@@ -32,6 +33,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="flex flex-col">
+                    <SheetHeader>
+                        <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+                    </SheetHeader>
                     <nav className="grid gap-2 text-lg font-medium">
                         <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
                             <Logo />
