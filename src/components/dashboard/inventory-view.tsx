@@ -17,12 +17,14 @@ import {
 } from '@/components/ui/table';
 import { ActionDialogs } from './action-dialogs';
 import { MultiSelect } from '../ui/multi-select';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 export function InventoryView() {
   const { inventory, items, locations, categories } = useStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string[]>([]);
   const [locationFilter, setLocationFilter] = useState<string[]>([]);
+  const [openAccordions, setOpenAccordions] = useState<string[]>([]);
 
   const itemTotals = useMemo(() => {
     const totals: { [key: string]: number } = {};
@@ -60,15 +62,16 @@ export function InventoryView() {
   }, [searchTerm, categoryFilter, locationFilter, enrichedInventory]);
 
   const inventoryByLocation = useMemo(() => {
-    return locations.map(location => ({
+    const locationsToDisplay = locationFilter.length > 0 
+      ? locations.filter(l => locationFilter.includes(l.id))
+      : locations;
+
+    return locationsToDisplay.map(location => ({
         ...location,
         items: filteredInventory
             .filter(item => item.locationId === location.id)
             .sort((a, b) => a.item.name.localeCompare(b.item.name)),
-    })).filter(location => {
-      const matchesLocation = locationFilter.length === 0 || locationFilter.includes(location.id);
-      return matchesLocation && location.items.length > 0;
-    });
+    })).filter(location => location.items.length > 0);
   }, [filteredInventory, locations, locationFilter]);
 
   const outOfStockItems = useMemo(() => {
@@ -81,10 +84,18 @@ export function InventoryView() {
       .filter(item => {
         const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesCategory = categoryFilter.length === 0 || categoryFilter.includes(item.categoryId);
-        return matchesSearch && matchesCategory;
+        return matchesSearch && matchesCategory && (locationFilter.length === 0);
       })
       .sort((a,b) => a.name.localeCompare(b.name));
-  }, [items, itemTotals, categories, searchTerm, categoryFilter]);
+  }, [items, itemTotals, categories, searchTerm, categoryFilter, locationFilter]);
+  
+  useMemo(() => {
+    if (locationFilter.length === 1) {
+      setOpenAccordions(locationFilter);
+    } else {
+      setOpenAccordions([]);
+    }
+  }, [locationFilter]);
 
 
   return (
@@ -129,81 +140,99 @@ export function InventoryView() {
             </div>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Quantity</TableHead>
-                <TableHead className="text-right">Required</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {inventoryByLocation.map((location) => (
-                <React.Fragment key={location.id}>
-                  <TableRow className="bg-muted/50 hover:bg-muted/50">
-                    <TableCell colSpan={5} className="font-medium text-muted-foreground">
-                      <div className="flex items-center gap-3">
-                        {location.name}
-                        <Badge variant="secondary">{location.items.length} items</Badge>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  {location.items.map((entry) => {
-                    const totalQuantity = itemTotals[entry.item.id] || 0;
-                    return (
-                      <TableRow key={`${entry.item.id}-${entry.locationId}`}>
-                        <TableCell className="font-medium">{entry.item.name}</TableCell>
-                        <TableCell>{entry.category.name}</TableCell>
-                        <TableCell className="text-right">
-                          {entry.quantity}
-                          <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground">
-                          {entry.item.minQuantity} - {entry.item.maxQuantity}
-                        </TableCell>
-                        <TableCell>
-                          {totalQuantity < entry.item.minQuantity ? (
-                            <Badge variant="destructive">Low Stock</Badge>
-                          ) : totalQuantity > entry.item.maxQuantity ? (
-                            <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
-                          ) : (
-                            <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
-                          )}
-                        </TableCell>
+          <Accordion 
+            type="multiple" 
+            value={openAccordions}
+            onValueChange={setOpenAccordions}
+            className="w-full"
+          >
+            {inventoryByLocation.map((location) => (
+              <AccordionItem value={location.id} key={location.id}>
+                <AccordionTrigger className="px-6 text-lg font-medium">
+                  <div className="flex items-center gap-3">
+                    {location.name}
+                    <Badge variant="secondary">{location.items.length} items</Badge>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Item Name</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Quantity</TableHead>
+                        <TableHead className="text-right">Required</TableHead>
+                        <TableHead>Status</TableHead>
                       </TableRow>
-                    );
-                  })}
-                </React.Fragment>
-              ))}
-              {outOfStockItems.length > 0 && (
-                <>
-                  <TableRow className="bg-muted/50 hover:bg-muted/50">
-                    <TableCell colSpan={5} className="font-medium text-muted-foreground">
-                      <div className="flex items-center gap-3">
-                        Out of Stock Items
-                        <Badge variant="outline">{outOfStockItems.length} items</Badge>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  {outOfStockItems.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.name}</TableCell>
-                      <TableCell>{item.category.name}</TableCell>
-                      <TableCell className="text-right text-muted-foreground">-</TableCell>
-                      <TableCell className="text-right text-muted-foreground">
-                        {item.minQuantity} - {item.maxQuantity}
-                      </TableCell>
-                       <TableCell>
-                         <Badge variant="destructive">Out of Stock</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </>
-              )}
-            </TableBody>
-          </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {location.items.map((entry) => {
+                        const totalQuantity = itemTotals[entry.item.id] || 0;
+                        return (
+                          <TableRow key={`${entry.item.id}-${entry.locationId}`}>
+                            <TableCell className="font-medium">{entry.item.name}</TableCell>
+                            <TableCell>{entry.category.name}</TableCell>
+                            <TableCell className="text-right">
+                              {entry.quantity}
+                              <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
+                            </TableCell>
+                            <TableCell className="text-right text-muted-foreground">
+                              {entry.item.minQuantity} - {entry.item.maxQuantity}
+                            </TableCell>
+                            <TableCell>
+                              {totalQuantity < entry.item.minQuantity ? (
+                                <Badge variant="destructive">Low Stock</Badge>
+                              ) : totalQuantity > entry.item.maxQuantity ? (
+                                <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
+                              ) : (
+                                <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+            {outOfStockItems.length > 0 && (
+              <AccordionItem value="out-of-stock">
+                <AccordionTrigger className="px-6 text-lg font-medium">
+                  <div className="flex items-center gap-3">
+                    Out of Stock Items
+                    <Badge variant="outline">{outOfStockItems.length} items</Badge>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Item Name</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Required</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                       {outOfStockItems.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="font-medium">{item.name}</TableCell>
+                          <TableCell>{item.category.name}</TableCell>
+                          <TableCell className="text-right text-muted-foreground">
+                            {item.minQuantity} - {item.maxQuantity}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="destructive">Out of Stock</Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </AccordionContent>
+              </AccordionItem>
+            )}
+          </Accordion>
         </CardContent>
       </Card>
     </div>
