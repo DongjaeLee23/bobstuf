@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Search } from 'lucide-react';
 import { useStore } from '@/lib/store';
 import { Badge } from '@/components/ui/badge';
@@ -67,6 +68,10 @@ export function InventoryView() {
     })).filter(location => location.items.length > 0);
   }, [filteredInventory, locations]);
 
+  const activeLocations = useMemo(() => {
+    return inventoryByLocation.map(l => l.id);
+  }, [inventoryByLocation]);
+
   return (
     <div className="space-y-4">
        <div className="flex items-center justify-between gap-4">
@@ -103,57 +108,59 @@ export function InventoryView() {
                 </Select>
             </div>
         </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Item Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Quantity</TableHead>
-                <TableHead className="text-right">Required</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {inventoryByLocation.map((location) => (
-                <React.Fragment key={location.id}>
-                  <TableRow className="bg-muted/50 hover:bg-muted/50">
-                    <TableCell colSpan={5} className="font-bold text-lg">
-                      <div className="flex items-center gap-3">
-                        {location.name}
-                        <Badge variant="secondary">{location.items.length} items</Badge>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  {location.items.map((entry) => {
-                    const totalQuantity = itemTotals[entry.item.id] || 0;
-                    return (
-                    <TableRow key={entry.item.id + entry.location.id}>
-                      <TableCell className="font-medium">{entry.item.name}</TableCell>
-                      <TableCell>{entry.category.name}</TableCell>
-                      <TableCell className="text-right">
-                        {entry.quantity}
-                        <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
-                      </TableCell>
-                      <TableCell className="text-right text-muted-foreground">
-                        {entry.item.minQuantity} - {entry.item.maxQuantity}
-                      </TableCell>
-                      <TableCell>
-                        {totalQuantity < entry.item.minQuantity ? (
-                          <Badge variant="destructive">Low Stock</Badge>
-                        ) : totalQuantity > entry.item.maxQuantity ? (
-                          <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
-                        ) : (
-                          <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                    );
-                  })}
-                </React.Fragment>
-              ))}
-            </TableBody>
-          </Table>
+        <CardContent className="p-0">
+          <Accordion type="multiple" defaultValue={activeLocations} className="w-full">
+            {inventoryByLocation.map((location) => (
+              <AccordionItem value={location.id} key={location.id}>
+                <AccordionTrigger className="px-6 text-lg font-medium">
+                  <div className="flex items-center gap-3">
+                    {location.name}
+                    <Badge variant="secondary">{location.items.length} items</Badge>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Item Name</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead className="text-right">Quantity</TableHead>
+                        <TableHead className="text-right">Required</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {location.items.map((entry) => {
+                        const totalQuantity = itemTotals[entry.item.id] || 0;
+                        return (
+                        <TableRow key={entry.item.id}>
+                          <TableCell className="font-medium">{entry.item.name}</TableCell>
+                          <TableCell>{entry.category.name}</TableCell>
+                          <TableCell className="text-right">
+                            {entry.quantity}
+                            <span className="text-muted-foreground ml-1">({totalQuantity} total)</span>
+                          </TableCell>
+                          <TableCell className="text-right text-muted-foreground">
+                            {entry.item.minQuantity} - {entry.item.maxQuantity}
+                          </TableCell>
+                          <TableCell>
+                            {totalQuantity < entry.item.minQuantity ? (
+                              <Badge variant="destructive">Low Stock</Badge>
+                            ) : totalQuantity > entry.item.maxQuantity ? (
+                              <Badge variant="secondary" className="bg-blue-100 text-blue-800">Overstocked</Badge>
+                            ) : (
+                              <Badge variant="outline" className="border-green-600 text-green-600">In Stock</Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </CardContent>
       </Card>
     </div>
