@@ -9,22 +9,21 @@ import {
 } from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
-import type { EnrichedInventoryEntry, InventoryEntry } from '@/lib/definitions';
-import { inventory as mockInventory, items, locations, categories } from '@/lib/mock-data';
+import type { InventoryEntry } from '@/lib/definitions';
+import { inventory as mockInventory, items, locations } from '@/lib/mock-data';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-
-function getEnrichedInventory(): EnrichedInventoryEntry[] {
-  return mockInventory.map((entry) => {
-    const item = items.find((i) => i.id === entry.itemId)!;
-    const location = locations.find((l) => l.id === entry.locationId)!;
-    const category = categories.find((c) => c.id === item.categoryId)!;
-    return { ...entry, item, location, category };
-  });
-}
+import { Search } from 'lucide-react';
 
 type SessionViewProps = {
     onFinishSession: () => void;
@@ -32,6 +31,8 @@ type SessionViewProps = {
 
 export function SessionView({ onFinishSession }: SessionViewProps) {
   const [inventory, setInventory] = useState<InventoryEntry[]>(mockInventory);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [locationFilter, setLocationFilter] = useState('all');
 
   const handleQuantityChange = (itemId: string, locationId: string, newQuantity: string) => {
     const quantity = parseInt(newQuantity, 10);
@@ -60,15 +61,28 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
     const enriched = inventory.map((entry) => {
         const item = items.find((i) => i.id === entry.itemId)!;
         const location = locations.find((l) => l.id === entry.locationId)!;
-        const category = categories.find((c) => c.id === item.categoryId)!;
-        return { ...entry, item, location, category };
+        const category = items.find(c => c.id === item.categoryId) ? items.find(c => c.id === item.categoryId) : { name: 'N/A' };
+        return { ...entry, item, location, category: category! };
     });
 
-    return locations.map(location => ({
+    const filteredByName = enriched.filter(entry => entry.item.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    const locationsToDisplay = locationFilter === 'all' 
+      ? locations 
+      : locations.filter(l => l.id === locationFilter);
+
+    return locationsToDisplay.map(location => ({
         ...location,
-        items: enriched.filter(item => item.locationId === location.id),
+        items: filteredByName.filter(item => item.locationId === location.id),
     })).filter(location => location.items.length > 0);
-  }, [inventory]);
+  }, [inventory, searchTerm, locationFilter]);
+
+  const activeLocations = useMemo(() => {
+    if (locationFilter === 'all') {
+      return inventoryByLocation.map(l => l.id);
+    }
+    return [locationFilter];
+  }, [locationFilter, inventoryByLocation]);
 
   return (
     <div className="space-y-4">
@@ -100,7 +114,30 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
       </div>
        <Card>
         <CardContent className="p-0">
-          <Accordion type="multiple" defaultValue={locations.map(l => l.id)} className="w-full">
+          <div className="flex flex-col md:flex-row gap-4 justify-between p-6">
+              <div className="relative flex-1 md:grow-0">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                      type="search"
+                      placeholder="Search items..."
+                      className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+              </div>
+              <Select value={locationFilter} onValueChange={setLocationFilter}>
+                  <SelectTrigger className="md:w-[200px]">
+                      <SelectValue placeholder="Filter by location" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Locations</SelectItem>
+                      {locations.map((loc) => (
+                          <SelectItem key={loc.id} value={loc.id}>{loc.name}</SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+          </div>
+          <Accordion type="multiple" value={activeLocations} className="w-full">
             {inventoryByLocation.map((location) => (
               <AccordionItem value={location.id} key={location.id}>
                 <AccordionTrigger className="px-6 text-lg font-medium">
@@ -123,8 +160,8 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                       {location.items.map((entry) => (
                         <TableRow key={entry.item.id}>
                           <TableCell className="font-medium">{entry.item.name}</TableCell>
-                          <TableCell>{entry.category.name}</TableCell>
-                          <TableCell className="text-right">{entry.quantity}</TableCell>
+                          <TableCell>{entry.category?.name}</TableCell>
+                          <TableCell className="text-right">{mockInventory.find(i => i.itemId === entry.itemId && i.locationId === entry.locationId)?.quantity}</TableCell>
                           <TableCell className="text-right">
                             <Input 
                                 type="number" 
