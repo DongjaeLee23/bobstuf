@@ -1,5 +1,6 @@
 
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import type { InventoryEntry, ActionLog, Item, Location, Category } from './definitions';
 import {
   inventory as mockInventory,
@@ -22,21 +23,39 @@ export type AppState = {
   setCategories: (categories: Category[]) => void;
 };
 
-export const useStore = create<AppState>((set) => ({
+const initialState = {
   inventory: mockInventory,
   logs: mockActionLogs,
   items: mockItems,
   categories: mockCategories,
   locations: mockLocations,
-  onInventoryChange: (newInventory) => set({ inventory: newInventory }),
-  addLog: (log) => set(produce((state: AppState) => {
-    state.logs.unshift({
-      ...log,
-      id: `log-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-      user: 'E. Manager'
-    })
-  })),
-  setItems: (items) => set({ items }),
-  setCategories: (categories) => set({ categories }),
-}));
+};
+
+export const useStore = create<AppState>()(
+  persist(
+    (set) => ({
+      ...initialState,
+      onInventoryChange: (newInventory) => set({ inventory: newInventory }),
+      addLog: (log) => set(produce((state: AppState) => {
+        state.logs.unshift({
+          ...log,
+          id: `log-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          user: 'E. Manager'
+        })
+      })),
+      setItems: (items) => set({ items }),
+      setCategories: (categories) => set({ categories }),
+    }),
+    {
+      name: 'inventory-storage', 
+      storage: createJSONStorage(() => localStorage),
+      // A function to run after rehydration
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          console.log('Hydration finished.');
+        }
+      },
+    }
+  )
+);
