@@ -24,6 +24,7 @@ import {
   NestedDrawerTrigger,
 } from '@/components/ui/nested-drawer';
 import { Button } from './button';
+import { cn } from '@/lib/utils';
 
 type ResponsiveDialogProps = React.ComponentProps<typeof Dialog> &
   React.ComponentProps<typeof NestedDrawer>;
