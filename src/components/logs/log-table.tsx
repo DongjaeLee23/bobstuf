@@ -63,7 +63,6 @@ export function LogTable() {
             <TableHeader>
               <TableRow>
                 <TableHead>Timestamp</TableHead>
-                <TableHead>User</TableHead>
                 <TableHead>Action</TableHead>
                 <TableHead>Details</TableHead>
                 <TableHead>
@@ -77,7 +76,6 @@ export function LogTable() {
                   <TableCell className="font-medium text-muted-foreground">
                     {format(parseISO(log.timestamp), "MMM d, yyyy 'at' h:mm a")}
                   </TableCell>
-                  <TableCell>{log.user}</TableCell>
                   <TableCell>{getActionBadge(log.action)}</TableCell>
                   <TableCell>{log.details}</TableCell>
                   <TableCell className="text-right">
