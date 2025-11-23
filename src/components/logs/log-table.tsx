@@ -87,6 +87,7 @@ export function LogTable() {
                             onClick={() => handleUndo(log.id)}
                             disabled={undoneLogs.has(log.id)}
                             className="h-8 w-8"
+                            aria-label={`Undo action: ${log.details}`}
                           >
                             <Undo2 className="h-4 w-4" />
                             <span className="sr-only">Undo</span>

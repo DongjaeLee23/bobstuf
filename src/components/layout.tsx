@@ -27,6 +27,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     variant="outline"
                     size="icon"
                     className="shrink-0 md:hidden"
+                    aria-label="Toggle navigation menu"
                     >
                     <Menu className="h-5 w-5" />
                     <span className="sr-only">Toggle navigation menu</span>
@@ -54,7 +55,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </SheetContent>
             </Sheet>
         </header>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
+        <main id="main-content" className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
           {children}
         </main>
       </div>
