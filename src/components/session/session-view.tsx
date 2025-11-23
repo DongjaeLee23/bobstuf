@@ -212,7 +212,7 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
         </div>
       </div>
        <Card>
-        <CardContent className="p-0">
+        <CardContent className="px-0 pt-0 pb-0">
           <div className="flex flex-col md:flex-row gap-4 justify-between p-4 md:p-6">
               <div className="relative flex-1 md:grow-0">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
