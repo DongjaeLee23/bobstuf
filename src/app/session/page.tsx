@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -12,7 +13,9 @@ export default function SessionPage() {
   if (sessionActive) {
     return (
       <Layout>
-        <SessionView onFinishSession={() => setSessionActive(false)} />
+        <div className="-mx-4 md:mx-0">
+          <SessionView onFinishSession={() => setSessionActive(false)} />
+        </div>
       </Layout>
     );
   }
