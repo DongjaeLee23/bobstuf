@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -15,24 +15,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/lib/store';
 import { toast } from '@/hooks/use-toast';
-import { parseISO, format } from 'date-fns';
-
-// This component safely renders a timestamp on the client to avoid hydration errors.
-const LogTimestamp = ({ timestamp }: { timestamp: string }) => {
-  const [formattedDate, setFormattedDate] = useState('');
-
-  useEffect(() => {
-    // This effect runs only on the client, after the initial render.
-    setFormattedDate(format(parseISO(timestamp), "MMM d, yyyy 'at' h:mm a"));
-  }, [timestamp]);
-
-  if (!formattedDate) {
-    // Render nothing on the server and during the initial client render.
-    return null;
-  }
-
-  return <>{formattedDate}</>;
-};
+import { format, parseISO } from 'date-fns';
+import { Undo2 } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 export function LogTable() {
   const { logs, undoLogAction } = useStore();
@@ -59,6 +44,8 @@ export function LogTable() {
     return ['ADD', 'MOVE', 'DISCARD'].includes(action);
   };
 
+  const sortedLogs = [...logs].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
   return (
     <Card>
       <CardHeader>
@@ -66,45 +53,56 @@ export function LogTable() {
         <CardDescription>A log of all inventory changes made by users.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Action</TableHead>
-              <TableHead>Details</TableHead>
-              <TableHead className="hidden md:table-cell">User</TableHead>
-              <TableHead className="hidden md:table-cell">Date</TableHead>
-              <TableHead className="text-right">
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {logs.map((log) => (
-              <TableRow key={log.id}>
-                <TableCell>
-                  <Badge variant="outline">{log.action}</Badge>
-                </TableCell>
-                <TableCell className="font-medium">{log.details}</TableCell>
-                <TableCell className="hidden md:table-cell">{log.user}</TableCell>
-                <TableCell className="hidden md:table-cell">
-                   <LogTimestamp timestamp={log.timestamp} />
-                </TableCell>
-                <TableCell className="text-right">
-                  {isActionUndoable(log.action) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleUndo(log.id)}
-                      disabled={undoneLogs.has(log.id)}
-                    >
-                      Undo
-                    </Button>
-                  )}
-                </TableCell>
+        <TooltipProvider>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Action</TableHead>
+                <TableHead>Details</TableHead>
+                <TableHead className="hidden md:table-cell">User</TableHead>
+                <TableHead className="hidden md:table-cell">Date</TableHead>
+                <TableHead className="text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {sortedLogs.map((log) => (
+                <TableRow key={log.id}>
+                  <TableCell>
+                    <Badge variant="outline">{log.action}</Badge>
+                  </TableCell>
+                  <TableCell className="font-medium">{log.details}</TableCell>
+                  <TableCell className="hidden md:table-cell">{log.user}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {format(parseISO(log.timestamp), "MMM d, yyyy 'at' h:mm a")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {isActionUndoable(log.action) && (
+                       <Tooltip>
+                        <TooltipTrigger asChild>
+                           <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleUndo(log.id)}
+                            disabled={undoneLogs.has(log.id)}
+                            className="h-8 w-8"
+                          >
+                            <Undo2 className="h-4 w-4" />
+                            <span className="sr-only">Undo</span>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Undo</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TooltipProvider>
       </CardContent>
     </Card>
   );
