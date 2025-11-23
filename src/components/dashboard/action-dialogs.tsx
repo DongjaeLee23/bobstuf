@@ -487,7 +487,7 @@ export function ActionDialogs() {
                   render={({ field }) => (
                       <FormItem>
                         <FormLabel>Location</FormLabel>
-                        <Select onValuechange={field.onChange} value={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                           <FormControl><SelectTrigger><SelectValue placeholder="From" /></SelectTrigger></FormControl>
                           <SelectContent>{locationOptions.map(loc => <SelectItem key={loc.value} value={loc.value}>{loc.label}</SelectItem>)}</SelectContent>
                         </Select>
