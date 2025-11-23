@@ -6,12 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useStore } from '@/lib/store';
 import { Download } from 'lucide-react';
-import * as XLSX from 'xlsx';
 
 export default function ExportPage() {
   const { inventory, items, categories, locations } = useStore();
 
-  const handleExport = (format: 'csv' | 'excel' | 'json') => {
+  const handleExport = async (format: 'csv' | 'excel' | 'json') => {
     const dataToExport = inventory.map(entry => {
       const item = items.find(i => i.id === entry.itemId);
       const category = categories.find(c => c.id === item?.categoryId);
@@ -39,6 +38,7 @@ export default function ExportPage() {
       return;
     }
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.json_to_sheet(dataToExport);
 
     if (format === 'csv') {
