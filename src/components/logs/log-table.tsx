@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { ActionLog } from '@/lib/definitions';
 import { format, parseISO } from 'date-fns';
 import { Undo2 } from 'lucide-react';
@@ -24,6 +24,23 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useStore } from '@/lib/store';
+
+// Client-side only timestamp formatting component
+function LogTimestamp({ timestamp }: { timestamp: string }) {
+  const [formattedTimestamp, setFormattedTimestamp] = useState('');
+
+  useEffect(() => {
+    // This code runs only on the client, after hydration
+    setFormattedTimestamp(format(parseISO(timestamp), "MMM d, yyyy 'at' h:mm a"));
+  }, [timestamp]);
+
+  // Render placeholder on server and initial client render
+  if (!formattedTimestamp) {
+    return <span className="text-muted-foreground">Loading...</span>;
+  }
+
+  return <span className="font-medium text-muted-foreground">{formattedTimestamp}</span>;
+}
 
 
 export function LogTable() {
@@ -74,7 +91,9 @@ export function LogTable() {
             <TableBody>
               {logs.length > 0 ? logs.map((log) => (
                 <TableRow key={log.id}>
-                  <TableCell className="font-medium text-muted-foreground">{format(parseISO(log.timestamp), "MMM d, yyyy 'at' h:mm a")}</TableCell>
+                  <TableCell>
+                    <LogTimestamp timestamp={log.timestamp} />
+                  </TableCell>
                   <TableCell>{getActionBadge(log.action)}</TableCell>
                   <TableCell>{log.details}</TableCell>
                   <TableCell className="text-right">
