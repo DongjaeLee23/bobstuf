@@ -179,7 +179,7 @@ export function InventoryView() {
        <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Inventory</h2>
-          <p className="text-muted-foreground">An overview of all equipment managed by the club.</p>
+          <p className="text-muted-foreground hidden md:block">An overview of all equipment managed by the club.</p>
         </div>
         <ActionDialogs />
       </div>
