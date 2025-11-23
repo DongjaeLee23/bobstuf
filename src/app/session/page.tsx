@@ -13,7 +13,9 @@ export default function SessionPage() {
   if (sessionActive) {
     return (
       <Layout>
-        <SessionView onFinishSession={() => setSessionActive(false)} />
+        <div className="flex-1 space-y-4">
+            <SessionView onFinishSession={() => setSessionActive(false)} />
+        </div>
       </Layout>
     );
   }
