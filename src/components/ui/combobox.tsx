@@ -42,6 +42,11 @@ export function Combobox({
 
   const selectedOption = options.find((option) => option.value === value)
 
+  const handleSelect = (selectedValue: string) => {
+    onChange(selectedValue === value ? "" : selectedValue);
+    setOpen(false);
+  };
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -64,10 +69,8 @@ export function Combobox({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  onSelect={() => {
-                    onChange(option.value === value ? "" : option.value)
-                    setOpen(false)
-                  }}
+                  onSelect={() => handleSelect(option.value)}
+                  onClick={() => handleSelect(option.value)}
                 >
                   <Check
                     className={cn(

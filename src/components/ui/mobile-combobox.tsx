@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -53,12 +52,16 @@ export function MobileCombobox({
       option.label.toLowerCase().includes(search.toLowerCase())
     );
   }, [options, search]);
+  
+  const handleSelect = (selectedValue: string) => {
+    onChange(selectedValue === value ? "" : selectedValue);
+    setOpen(false);
+  };
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (filteredOptions.length === 1) {
-        onChange(filteredOptions[0].value);
-        setOpen(false);
+        handleSelect(filteredOptions[0].value);
     }
   };
 
@@ -93,10 +96,8 @@ export function MobileCombobox({
                   {filteredOptions.map((option) => (
                     <CommandItem
                       key={option.value}
-                      onSelect={() => {
-                        onChange(option.value === value ? "" : option.value)
-                        setOpen(false)
-                      }}
+                      onSelect={() => handleSelect(option.value)}
+                      onClick={() => handleSelect(option.value)}
                     >
                       <Check
                         className={cn(
