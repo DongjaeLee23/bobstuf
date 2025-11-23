@@ -185,12 +185,12 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
 
   return (
     <div className="space-y-4">
-       <div className="flex items-center justify-between gap-4">
+       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold tracking-tight">Active Session</h2>
           <p className="text-muted-foreground hidden md:block">Adjust quantities below. Changes are saved when the session is finished.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 self-start sm:self-center">
             <Button onClick={handleSaveSession}>Finish & Save Session</Button>
             <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -212,8 +212,8 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
         </div>
       </div>
        <Card>
-        <CardContent className="px-0 pt-0 pb-0">
-          <div className="flex flex-col md:flex-row gap-4 justify-between p-4 md:p-6">
+        <CardContent className="pt-6">
+          <div className="flex flex-col md:flex-row gap-4 justify-between">
               <div className="relative flex-1 md:grow-0">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
@@ -224,20 +224,20 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                       onChange={(e) => setSearchTerm(e.target.value)}
                   />
               </div>
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-4">
                 <MultiSelect
                     options={categories.map(cat => ({ value: cat.id, label: cat.name }))}
                     selected={categoryFilter}
                     onChange={setCategoryFilter}
                     placeholder="Filter by category"
-                    className="md:w-[200px]"
+                    className="w-full sm:w-[200px]"
                 />
                 <MultiSelect
                     options={locations.map(loc => ({ value: loc.id, label: loc.name }))}
                     selected={locationFilter}
                     onChange={setLocationFilter}
                     placeholder="Filter by location"
-                    className="md:w-[200px]"
+                    className="w-full sm:w-[200px]"
                 />
               </div>
           </div>
@@ -246,11 +246,11 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
                 type="multiple" 
                 value={openAccordions} 
                 onValueChange={setOpenAccordions} 
-                className="w-full"
+                className="w-full pt-4"
             >
                 {inventoryByLocation.map((location) => (
                 <AccordionItem value={location.id} key={location.id}>
-                    <AccordionTrigger className="px-4 md:px-6 text-lg font-medium">
+                    <AccordionTrigger className="px-2 text-lg font-medium">
                     <div className="flex items-center gap-3">
                         {location.name}
                         <Badge variant="secondary">{location.items.length} items</Badge>
@@ -314,4 +314,5 @@ export function SessionView({ onFinishSession }: SessionViewProps) {
       </Card>
     </div>
   );
-}
+
+    
