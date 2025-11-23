@@ -13,9 +13,7 @@ export default function SessionPage() {
   if (sessionActive) {
     return (
       <Layout>
-        <div className="-mx-4 md:mx-0">
-          <SessionView onFinishSession={() => setSessionActive(false)} />
-        </div>
+        <SessionView onFinishSession={() => setSessionActive(false)} />
       </Layout>
     );
   }
