@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'WithinFullstack',
+  title: 'BobStuf',
   description: 'Archery Club Inventory Management',
 };
 
