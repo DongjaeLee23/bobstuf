@@ -1,6 +1,6 @@
 
 import Link from 'next/link';
-import { Menu, Home, Package, FolderKanban, ClipboardList, History, Download } from 'lucide-react';
+import { Menu, Home, Package, FolderKanban, ClipboardList, Download } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Sidebar } from '@/components/sidebar';
@@ -11,7 +11,6 @@ const navItems = [
     { href: '/items', label: 'Item Management', icon: Package },
     { href: '/categories', label: 'Category Management', icon: FolderKanban },
     { href: '/session', label: 'Inventory Session', icon: ClipboardList },
-    { href: '/logs', label: 'Audit History', icon: History },
     { href: '/export', label: 'Export', icon: Download },
   ];
 
