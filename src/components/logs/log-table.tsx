@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { ActionLog } from '@/lib/definitions';
 import { format, parseISO } from 'date-fns';
-import { Undo2, Trash2 } from 'lucide-react';
+import { Undo2 } from 'lucide-react';
 import {
   Table,
   TableBody,
@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -23,48 +23,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { useStore } from '@/lib/store';
-
-function LogTimestamp({ timestamp }: { timestamp: string }) {
-  const [formattedTimestamp, setFormattedTimestamp] = useState('');
-
-  useEffect(() => {
-    // This code runs only on the client, after hydration
-    setFormattedTimestamp(format(parseISO(timestamp), "MMM d, yyyy 'at' h:mm a"));
-  }, [timestamp]);
-
-  // Render a placeholder on the server and during initial client render
-  if (!formattedTimestamp) {
-    return null;
-  }
-
-  return <>{formattedTimestamp}</>;
-}
 
 
 export function LogTable() {
-  const { logs: allLogs, clearLogs } = useStore();
+  const { logs: allLogs } = useStore();
   const [logs, setLogs] = useState<ActionLog[]>(allLogs);
-  const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 15;
-
-  const paginatedLogs = allLogs.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
-  );
-
-  const totalPages = Math.ceil(allLogs.length / ITEMS_PER_PAGE);
 
   const handleUndo = (logId: string) => {
     // In a real app, this would trigger a server action to revert the change.
@@ -73,15 +37,6 @@ export function LogTable() {
     toast({
       title: 'Action Undone',
       description: 'The selected log entry has been reverted.',
-    });
-  };
-
-  const handleClearHistory = () => {
-    clearLogs();
-    toast({
-        title: 'History Cleared',
-        description: 'All log entries have been permanently deleted.',
-        variant: 'destructive',
     });
   };
 
@@ -100,34 +55,8 @@ export function LogTable() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex justify-between items-start">
-            <div>
-                <CardTitle>Action Logs</CardTitle>
-                <CardDescription>A complete history of all inventory operations.</CardDescription>
-            </div>
-            <AlertDialog>
-                <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" disabled={allLogs.length === 0}>
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Clear All History
-                    </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete all {allLogs.length} log entries.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleClearHistory} className="bg-destructive hover:bg-destructive/90">
-                            Delete History
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-        </div>
+        <CardTitle>Action Logs</CardTitle>
+        <CardDescription>A complete history of all inventory operations.</CardDescription>
       </CardHeader>
       <CardContent>
         <TooltipProvider>
@@ -143,11 +72,9 @@ export function LogTable() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedLogs.length > 0 ? paginatedLogs.map((log) => (
+              {logs.length > 0 ? logs.map((log) => (
                 <TableRow key={log.id}>
-                  <TableCell className="font-medium text-muted-foreground">
-                    <LogTimestamp timestamp={log.timestamp} />
-                  </TableCell>
+                  <TableCell className="font-medium text-muted-foreground">{format(parseISO(log.timestamp), "MMM d, yyyy 'at' h:mm a")}</TableCell>
                   <TableCell>{getActionBadge(log.action)}</TableCell>
                   <TableCell>{log.details}</TableCell>
                   <TableCell className="text-right">
@@ -175,31 +102,6 @@ export function LogTable() {
           </Table>
         </TooltipProvider>
       </CardContent>
-      {totalPages > 1 && (
-        <CardFooter className="flex items-center justify-between pt-4">
-            <span className="text-sm text-muted-foreground">
-                Page {currentPage} of {totalPages}
-            </span>
-            <div className="flex gap-2">
-                <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                    disabled={currentPage === 1}
-                >
-                    Previous
-                </Button>
-                <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                    disabled={currentPage === totalPages}
-                >
-                    Next
-                </Button>
-            </div>
-        </CardFooter>
-      )}
     </Card>
   );
 }
