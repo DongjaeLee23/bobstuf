@@ -21,7 +21,6 @@ export type AppState = {
   addLog: (log: Omit<ActionLog, 'id' | 'timestamp' | 'user'>) => void;
   setItems: (items: Item[]) => void;
   setCategories: (categories: Category[]) => void;
-  clearLogs: () => void;
 };
 
 const initialState = {
@@ -47,7 +46,6 @@ export const useStore = create<AppState>()(
       })),
       setItems: (items) => set({ items }),
       setCategories: (categories) => set({ categories }),
-      clearLogs: () => set({ logs: [] }),
     }),
     {
       name: 'inventory-storage', 
